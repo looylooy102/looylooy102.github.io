@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>로또 6/45 번호 생성기 · 고정수·제외수·당첨 시뮬레이터</title>
+<meta name="description" content="로또 6/45 번호 생성기. 고정수·제외수 선택, 홀짝·고저 밸런스 추천, 1등 당첨 시뮬레이션까지 한 화면에서. 설치 없이 바로 쓰는 무료 웹앱.">
+<meta name="theme-color" content="#0b1020">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="로또 생성기">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/favicon-64.png" sizes="64x64" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  :root{
+    --yellow:#fbc400; --blue:#69c8f2; --red:#ff7272; --gray:#aaaaaa; --green:#b0d840;
+    --bg:#080c18; --card:rgba(255,255,255,.045); --line:rgba(255,255,255,.09);
+    --txt:#eef2ff; --muted:#9aa6c4; --gold:#ffcf4d; --gold2:#ffb01f;
+    --ok:#5ce6a2; --warn:#ffc46b; --bad:#ff7b7b;
+    --radius:20px; --shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Segoe UI",Roboto,sans-serif;
+    background:
+      radial-gradient(900px 520px at 12% -8%, rgba(255,207,77,.16), transparent 62%),
+      radial-gradient(760px 480px at 96% 6%, rgba(105,200,242,.14), transparent 60%),
+      radial-gradient(700px 500px at 50% 106%, rgba(176,216,64,.10), transparent 62%),
+      var(--bg);
+    color:var(--txt); line-height:1.5; letter-spacing:-.01em;
+    padding-bottom:calc(28px + env(safe-area-inset-bottom));
+    min-height:100vh; overflow-x:hidden;
+  }
+  .wrap{max-width:520px;margin:0 auto;padding:0 14px}
+  /* ── header ── */
+  header{padding:22px 0 10px;text-align:center}
+  .brand{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:13px;color:var(--muted);letter-spacing:.02em}
+  .brand b{color:var(--gold)}
+  h1{font-size:24px;line-height:1.28;margin:8px 0 6px;font-weight:900;letter-spacing:-.03em}
+  h1 .num{background:linear-gradient(180deg,#fff,#ffd97a);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{font-size:13px;color:var(--muted);margin:0}
+  .install-btn{
+    display:none;align-items:center;justify-content:center;gap:6px;margin:12px auto 0;
+    appearance:none;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800;
+    color:#ffe6a8;background:rgba(255,207,77,.12);border:1px solid rgba(255,207,77,.45);
+    border-radius:999px;padding:8px 16px;
+  }
+  .install-btn:active{transform:scale(.97)}
+  /* ── cards ── */
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px;margin:14px 0;box-shadow:var(--shadow);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  }
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+  .card-title{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:800;margin:0}
+  .card-title .ico{font-size:17px}
+  .hint{font-size:12px;color:var(--muted);margin:0}
+  /* ── segmented ── */
+  .seg{display:flex;gap:4px;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:14px;padding:4px}
+  .seg button{
+    flex:1;appearance:none;border:0;background:transparent;color:var(--muted);
+    font-family:inherit;font-size:13px;font-weight:700;padding:9px 6px;border-radius:10px;cursor:pointer;
+    transition:background .18s,color .18s,transform .12s;
+  }
+  .seg button[aria-pressed="true"]{background:linear-gradient(180deg,#fff,#e7ecff);color:#0d1330;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+  .seg button:active{transform:scale(.97)}
+  .seg.small button{font-size:12px;padding:7px 4px}
+  /* ── ball grid ── */
+  .grid{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;margin-top:4px}
+  .ball{
+    position:relative;aspect-ratio:1;border:0;border-radius:50%;cursor:pointer;padding:0;
+    font-family:inherit;font-weight:800;font-size:clamp(11px,3.1vw,14px);color:#fff;
+    background:var(--ball);background-image:radial-gradient(circle at 32% 26%,rgba(255,255,255,.55),rgba(255,255,255,0) 58%);
+    box-shadow:inset 0 -2px 6px rgba(0,0,0,.22),0 2px 5px rgba(0,0,0,.32);
+    transition:transform .14s,opacity .14s,box-shadow .14s;text-shadow:0 1px 2px rgba(0,0,0,.28);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .ball.n1{--ball:var(--yellow)} .ball.n2{--ball:var(--blue)} .ball.n3{--ball:var(--red)}
+  .ball.n4{--ball:var(--gray)} .ball.n5{--ball:var(--green)}
+  .ball:active{transform:scale(.92)}
+  .ball.fixed{transform:scale(1.06);box-shadow:0 0 0 2px #0b1020,0 0 0 4px var(--ok),0 4px 12px rgba(92,230,162,.45)}
+  .ball.excl{opacity:.3;filter:grayscale(.4)}
+  .ball.excl::after{
+    content:"✕";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-size:15px;font-weight:900;color:#fff;text-shadow:0 1px 3px #000;
+  }
+  .ball.fixed::after{
+    content:"✓";position:absolute;right:-2px;top:-2px;width:15px;height:15px;border-radius:50%;
+    background:var(--ok);color:#04240f;font-size:10px;font-weight:900;display:flex;align-items:center;justify-content:center;
+    box-shadow:0 1px 4px rgba(0,0,0,.4);
+  }
+  .legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .legend span{font-size:11px;color:var(--muted);display:inline-flex;align-items:center;gap:4px}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+  .dot.f{background:var(--ok)} .dot.x{background:#6b7391} .dot.p{background:linear-gradient(90deg,var(--yellow),var(--green))}
+  /* ── chips ── */
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;min-height:24px}
+  .chip{
+    font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;border:1px solid var(--line);
+    background:rgba(255,255,255,.06);color:var(--muted);
+  }
+  .chip.on-f{border-color:rgba(92,230,162,.5);background:rgba(92,230,162,.12);color:#bff7d9}
+  .chip.on-x{border-color:rgba(255,123,123,.45);background:rgba(255,123,123,.1);color:#ffc9c9}
+  .chip button{border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;padding:0 0 0 4px}
+  /* ── primary button ── */
+  .btn{
+    appearance:none;border:0;font-family:inherit;font-weight:900;cursor:pointer;
+    border-radius:16px;padding:15px 18px;font-size:16px;width:100%;
+    transition:transform .12s,filter .18s;letter-spacing:-.01em;
+  }
+  .btn:active{transform:scale(.985)}
+  .btn-primary{
+    color:#241a00;background:linear-gradient(180deg,var(--gold),var(--gold2));
+    box-shadow:0 8px 22px rgba(255,176,31,.32),inset 0 1px 0 rgba(255,255,255,.6);
+  }
+  .btn-primary:disabled{filter:grayscale(.5) brightness(.8);box-shadow:none}
+  .btn-ghost{
+    background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--txt);
+    font-size:13px;font-weight:800;padding:11px 12px;border-radius:13px;width:auto;
+  }
+  .btn-row{display:flex;gap:8px;margin-top:10px}
+  .btn-row .btn-ghost{flex:1}
+  /* ── results ── */
+  .results{margin-top:16px;display:flex;flex-direction:column;gap:10px}
+  .game{
+    background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));
+    border:1px solid var(--line);border-radius:16px;padding:11px 12px;
+    animation:pop .34s cubic-bezier(.2,.9,.3,1.4) both;
+  }
+  @keyframes pop{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+  .game-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+  .game-label{font-size:11px;font-weight:800;color:var(--gold);letter-spacing:.06em}
+  .game-meta{font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .game-balls{display:flex;gap:6px;flex-wrap:wrap}
+  .game-balls .ball{width:100%;max-width:40px;cursor:default;font-size:15px;animation:roll .4s ease both}
+  .game-balls .ball:nth-child(2){animation-delay:.05s}.game-balls .ball:nth-child(3){animation-delay:.1s}
+  .game-balls .ball:nth-child(4){animation-delay:.15s}.game-balls .ball:nth-child(5){animation-delay:.2s}
+  .game-balls .ball:nth-child(6){animation-delay:.25s}
+  @keyframes roll{from{transform:rotate(-110deg) scale(.6);opacity:0}to{transform:none;opacity:1}}
+  .empty{text-align:center;color:var(--muted);font-size:12.5px;padding:14px 0}
+  /* ── simulator ── */
+  .sim-input{display:flex;gap:8px;margin-top:4px}
+  .sim-input input{
+    flex:1;min-width:0;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:12px;
+    color:var(--txt);font-family:inherit;font-size:14px;font-weight:700;padding:12px 12px;
+    letter-spacing:.03em;font-variant-numeric:tabular-nums;
+  }
+  .sim-input input::placeholder{color:#5f6a86;font-weight:600}
+  .sim-input input:focus{outline:2px solid rgba(255,207,77,.5);outline-offset:1px}
+  .targets{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:12px}
+  .targets button{
+    appearance:none;font-family:inherit;cursor:pointer;border-radius:12px;padding:9px 2px;
+    border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--muted);
+    font-size:12px;font-weight:800;transition:all .16s;
+  }
+  .targets button[aria-pressed="true"]{background:linear-gradient(180deg,rgba(255,207,77,.22),rgba(255,176,31,.12));border-color:rgba(255,207,77,.65);color:#ffe6a8}
+  .targets .odd{display:block;font-size:9.5px;font-weight:600;color:#7b86a3;margin-top:2px;letter-spacing:0;font-variant-numeric:tabular-nums}
+  .targets button[aria-pressed="true"] .odd{color:#d9bd77}
+  .sim-out{margin-top:14px;border-radius:16px;padding:14px;background:rgba(0,0,0,.25);border:1px dashed var(--line)}
+  .sim-big{font-size:26px;font-weight:900;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.15}
+  .sim-big small{font-size:13px;font-weight:700;color:var(--muted);margin-left:2px}
+  .sim-line{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+  .sim-line:last-child{border-bottom:0}
+  .sim-line span:first-child{color:var(--muted)}
+  .sim-line b{font-variant-numeric:tabular-nums;font-weight:800}
+  .judge{font-size:13px;font-weight:800;margin-top:8px;padding:9px 11px;border-radius:11px;text-align:center}
+  .judge.win{background:rgba(92,230,162,.13);color:#b6f7d6;border:1px solid rgba(92,230,162,.35)}
+  .judge.lose{background:rgba(255,123,123,.11);color:#ffc6c6;border:1px solid rgba(255,123,123,.28)}
+  .odds-table{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+  .odds-table summary{cursor:pointer;font-size:12px;font-weight:800;color:var(--muted);list-style:none}
+  .odds-table summary::-webkit-details-marker{display:none}
+  .odds-table summary::after{content:" ▾"}
+  .odds-table[open] summary::after{content:" ▴"}
+  .odds-row{display:flex;justify-content:space-between;font-size:12px;padding:6px 0;color:var(--muted);border-bottom:1px solid rgba(255,255,255,.04)}
+  .odds-row b{color:var(--txt);font-variant-numeric:tabular-nums}
+  /* ── history ── */
+  .hist-item{border:1px solid var(--line);border-radius:13px;padding:10px 11px;margin-bottom:8px;background:rgba(0,0,0,.18)}
+  .hist-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:7px;flex-wrap:wrap}
+  .hist-time{font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:0}
+  .hist-balls{display:flex;gap:5px;flex-wrap:wrap}
+  .hist-balls .ball{width:100%;max-width:30px;font-size:11px;cursor:default}
+  .hist-actions{display:flex;gap:6px}
+  .mini-btn{
+    appearance:none;font-family:inherit;cursor:pointer;font-size:10.5px;font-weight:800;
+    border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--muted);
+    border-radius:8px;padding:5px 8px;
+  }
+  .mini-btn:active{transform:scale(.95)}
+  /* ── ad slots ── */
+  .ad-slot{
+    display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;
+    min-height:62px;margin:14px 0;border:1px dashed rgba(255,255,255,.14);border-radius:14px;
+    background:rgba(255,255,255,.02);color:#5c6684;font-size:10.5px;text-align:center;padding:8px;
+  }
+  .ad-slot b{font-size:9.5px;font-weight:800;letter-spacing:.14em;color:#4b5470}
+  /* ── toss / affiliate slot ── */
+  .aff{
+    display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;
+    background:linear-gradient(135deg,rgba(0,101,255,.16),rgba(255,207,77,.10));
+    border:1px solid rgba(120,170,255,.22);border-radius:16px;padding:13px 14px;margin:12px 0;
+  }
+  .aff .thumb{
+    width:42px;height:42px;border-radius:12px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(180deg,#2a3350,#1a2138);font-size:20px;
+  }
+  .aff .txt{flex:1;min-width:0}
+  .aff .txt b{display:block;font-size:13px;font-weight:800;margin-bottom:2px}
+  .aff .txt span{font-size:11px;color:var(--muted);display:block;line-height:1.35}
+  .aff .go{font-size:11px;font-weight:900;color:var(--gold);white-space:nowrap}
+  .disclosure{font-size:10px;color:#5c6684;margin:6px 2px 0;line-height:1.4}
+  footer{text-align:center;font-size:10.5px;color:#525c78;padding:18px 6px 6px;line-height:1.6}
+  footer a{color:#7d88a8}
+  /* ── toast ── */
+  #toast{
+    position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);
+    background:rgba(20,26,44,.96);border:1px solid rgba(255,255,255,.14);color:#fff;
+    font-size:13px;font-weight:700;padding:11px 18px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.5);
+    opacity:0;pointer-events:none;transition:opacity .22s,transform .22s;z-index:99;max-width:86vw;text-align:center;
+  }
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.001s!important;transition-duration:.001s!important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">🎱 <b>LOTTO 6/45</b> · 무료 번호 생성기</div>
+    <h1>로또 <span class="num">번호 생성기</span></h1>
+    <p class="sub">고정수·제외수 · 밸런스 추천 · 1등 시뮬레이터</p>
+    <button class="install-btn" id="installBtn" style="display:none">⬇ 홈 화면에 추가</button>
+  </header>
+
+  <!-- ══════════ 상단 배너 광고 슬롯 ══════════ -->
+  <div class="ad-slot" id="adTop" aria-label="광고">
+    <b>AD</b>
+    <span>상단 배너 광고 영역 (AdSense · AdFit 코드 삽입)</span>
+  </div>
+
+  <!-- ══════════ 번호 생성기 ══════════ -->
+  <section class="card" id="generator">
+    <div class="card-head">
+      <h2 class="card-title"><span class="ico">🎯</span> 번호 생성</h2>
+      <span class="hint" id="poolHint">1~45</span>
+    </div>
+
+    <div class="seg" id="countSeg" role="group" aria-label="게임 수 선택">
+      <button data-count="1" aria-pressed="false">1게임</button>
+      <button data-count="2" aria-pressed="false">2게임</button>
+      <button data-count="3" aria-pressed="true">3게임</button>
+      <button data-count="4" aria-pressed="false">4게임</button>
+      <button data-count="5" aria-pressed="false">5게임</button>
+    </div>
+
+    <p class="hint" style="margin:14px 0 6px">번호판을 눌러 <b style="color:#bff7d9">고정수</b> → <b style="color:#ffc9c9">제외수</b> → 해제 순서로 바꿀 수 있어요.</p>
+    <div class="grid" id="ballGrid" role="group" aria-label="번호 선택"></div>
+
+    <div class="legend">
+      <span><i class="dot f"></i> 고정수(포함)</span>
+      <span><i class="dot x"></i> 제외수(뺌)</span>
+      <span><i class="dot p"></i> 나머지 = 자동 랜덤</span>
+    </div>
+    <div class="chips" id="chips"></div>
+
+    <p class="hint" style="margin:16px 0 6px">추천 방식</p>
+    <div class="seg" id="modeSeg" role="group" aria-label="생성 모드">
+      <button data-mode="balance" aria-pressed="true">균형 추천</button>
+      <button data-mode="random" aria-pressed="false">완전 랜덤</button>
+    </div>
+    <p class="hint" id="modeDesc" style="margin:8px 2px 0">홀짝·고저 3:3 중심, 연속수 3개 이상과 극단 합계를 피해서 뽑아요.</p>
+
+    <div class="btn-row" style="margin-top:16px">
+      <button class="btn btn-primary" id="btnGenerate">번호 생성하기</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-ghost" id="btnCopy">📋 결과 복사</button>
+      <button class="btn btn-ghost" id="btnReset">↺ 선택 초기화</button>
+    </div>
+
+    <div class="results" id="results" aria-live="polite">
+      <div class="empty">아직 번호가 없어요. 위 버튼을 눌러 6개 번호를 뽑아보세요.</div>
+    </div>
+  </section>
+
+  <!-- ══════════ 당첨 시뮬레이션 ══════════ -->
+  <section class="card" id="simulator">
+    <div class="card-head">
+      <h2 class="card-title"><span class="ico">🎰</span> 당첨 시뮬레이션</h2>
+      <span class="hint">가상 투자</span>
+    </div>
+    <p class="hint" style="margin:0 0 8px">내 번호로 몇 회 만에 당첨되는지 재미로 돌려보세요. 1회 = 1게임(1,000원) 기준이에요.</p>
+
+    <div class="sim-input">
+      <input id="simInput" type="text" inputmode="numeric" autocomplete="off"
+             placeholder="내 번호 6개 (예: 3, 11, 23, 31, 40, 44)" aria-label="시뮬레이션에 쓸 내 번호 6개">
+    </div>
+
+    <div class="targets" id="simTargets" role="group" aria-label="목표 등수"></div>
+
+    <div class="btn-row" style="margin-top:12px">
+      <button class="btn btn-ghost" id="btnSimUseLast">↑ 방금 뽑은 번호</button>
+      <button class="btn btn-ghost" id="btnSimRandom">🎲 랜덤 6개</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="btnSimulate">시뮬레이션 시작</button>
+    </div>
+
+    <div class="sim-out" id="simOut" aria-live="polite">
+      <div class="sim-big" id="simRounds">대기 중</div>
+      <div class="sim-line"><span>내 번호</span><b id="simMine">—</b></div>
+      <div class="sim-line"><span>목표 등수</span><b id="simTargetLabel">1등</b></div>
+      <div class="sim-line"><span>당첨 확률</span><b id="simProb">—</b></div>
+      <div class="sim-line"><span>기대 회차(평균)</span><b id="simExpect">—</b></div>
+      <div class="sim-line"><span>구매 금액</span><b id="simCost">—</b></div>
+      <div class="sim-line"><span>당첨금(가정)</span><b id="simPrize">—</b></div>
+      <div class="judge" id="simJudge" style="display:none"></div>
+    </div>
+
+    <details class="odds-table" id="oddsTable">
+      <summary>등수별 확률 &amp; 기대 회차 보기</summary>
+      <div id="oddsRows" style="margin-top:6px"></div>
+      <p class="disclosure">매주 5게임씩 산다고 가정한 기간이에요. 4·5등은 고정 당첨금, 1~3등은 회차별로 달라 평균 가정값을 썼어요.</p>
+    </details>
+  </section>
+
+  <!-- ══════════ 저장된 기록 ══════════ -->
+  <section class="card" id="historyCard">
+    <div class="card-head">
+      <h2 class="card-title"><span class="ico">🗂️</span> 생성 기록</h2>
+      <button class="mini-btn" id="btnClearHistory">전체 삭제</button>
+    </div>
+    <div id="historyList"><div class="empty">이 기기에 저장된 기록이 없어요.</div></div>
+    <p class="hint" style="margin:10px 2px 0">기록은 이 브라우저(localStorage)에만 저장되고 서버로 전송되지 않아요.</p>
+  </section>
+
+  <!-- ══════════ 하단 배너 광고 슬롯 ══════════ -->
+  <div class="ad-slot" id="adBottom" aria-label="광고">
+    <b>AD</b>
+    <span>하단 배너 광고 영역 (AdSense · AdFit 코드 삽입)</span>
+  </div>
+
+  <!-- ══════════ 제휴(토스 쉐어링크) 슬롯 ══════════ -->
+  <a class="aff" id="affSlot" href="#" rel="nofollow sponsored noopener">
+    <span class="thumb">🍀</span>
+    <span class="txt">
+      <b id="affTitle">오늘의 행운 추천템</b>
+      <span id="affDesc">직장인 로또족이 많이 찾는 아이템 모아보기</span>
+    </span>
+    <span class="go">보러가기 ›</span>
+  </a>
+  <p class="disclosure">※ 이 영역은 제휴(토스 쉐어링크) 링크 슬롯입니다. 링크를 통해 구매하면 일정 수수료를 받을 수 있으며, 구매 가격은 동일합니다.</p>
+
+  <footer>
+    이 앱은 번호 생성·시뮬레이션을 돕는 <b>오락용 도구</b>이며, 당첨을 보장하지 않습니다.<br>
+    로또 구매는 만 19세 이상만 가능합니다. 도박 문제 상담 <b>1336</b>.<br>
+    <a href="guide.html">번호 고르는 법 · 확률 이야기</a> · <a href="privacy.html">개인정보처리방침</a>
+  </footer>
+</div>
+
+<div id="toast" role="status"></div>
+
+<script>
+/* ================================================================
+   로또 6/45 번호 생성기 — 코어 로직 (DOM 비의존 / 테스트 대상)
+   ================================================================ */
+/* ===== __CORE_START__ ===== */
+var LOTTO = { MIN: 1, MAX: 45, PICK: 6 };
+var BALL_GROUPS = [
+  { upTo: 10, cls: 'n1' },
+  { upTo: 20, cls: 'n2' },
+  { upTo: 30, cls: 'n3' },
+  { upTo: 40, cls: 'n4' },
+  { upTo: 45, cls: 'n5' }
+];
+
+/* 번호 → 공 색상 클래스 (1-10 노랑, 11-20 파랑, 21-30 빨강, 31-40 회색, 41-45 초록) */
+function ballClass(n) {
+  for (var i = 0; i < BALL_GROUPS.length; i++) {
+    if (n <= BALL_GROUPS[i].upTo) return BALL_GROUPS[i].cls;
+  }
+  return 'n5';
+}
+
+/* 암호학적 난수(가능하면). 없으면 Math.random 으로 폴백 */
+function defaultRand() {
+  if (typeof crypto !== 'undefined' && crypto && typeof crypto.getRandomValues === 'function') {
+    var a = new Uint32Array(1);
+    crypto.getRandomValues(a);
+    return a[0] / 4294967296;
+  }
+  return Math.random();
+}
+
+function randInt(n, rand) {
+  var r = rand ? rand() : defaultRand();
+  if (r >= 1) r = 0.9999999999;
+  if (r < 0) r = 0;
+  return Math.floor(r * n);
+}
+
+function combinations(n, k) {
+  if (k < 0 || k > n) return 0;
+  var result = 1;
+  for (var i = 1; i <= k; i++) result = result * (n - k + i) / i;
+  return Math.round(result);
+}
+
+var TOTAL_COMBOS = combinations(45, 6); /* 8,145,060 */
+
+/* 등수별 당첨 조합 수 (정확한 조합론 계산) */
+function rankCombos(rank) {
+  switch (rank) {
+    case 1: return 1;                                            /* 6개 모두 */
+    case 2: return combinations(6, 5) * 1;                        /* 5개 + 보너스 */
+    case 3: return combinations(6, 5) * combinations(39, 1);      /* 5개 */
+    case 4: return combinations(6, 4) * combinations(39, 2);      /* 4개 */
+    case 5: return combinations(6, 3) * combinations(39, 3);      /* 3개 */
+    default: return 0;
+  }
+}
+
+function rankOdds(rank) {
+  return rankCombos(rank) / TOTAL_COMBOS;
+}
+
+/* 1~3등은 회차별 변동 → 평균 가정값. 4·5등은 고정 당첨금. */
+var RANK_PRIZE_ASSUMED = { 1: 2000000000, 2: 50000000, 3: 1500000, 4: 50000, 5: 5000 };
+var TICKET_PRICE = 1000;
+
+function evaluateBalance(nums) {
+  var odd = 0, low = 0, sum = 0, i;
+  var lastDigits = {};
+  var sections = [0, 0, 0, 0, 0];
+  for (i = 0; i < nums.length; i++) {
+    var n = nums[i];
+    if (n % 2 === 1) odd++;
+    if (n <= 22) low++;
+    sum += n;
+    var d = n % 10;
+    lastDigits[d] = (lastDigits[d] || 0) + 1;
+    var s = n <= 9 ? 0 : n <= 19 ? 1 : n <= 29 ? 2 : n <= 39 ? 3 : 4;
+    sections[s]++;
+  }
+  var run = 1, maxRun = 1;
+  for (i = 1; i < nums.length; i++) {
+    if (nums[i] === nums[i - 1] + 1) { run++; if (run > maxRun) maxRun = run; }
+    else run = 1;
+  }
+  var maxSameLast = 0;
+  for (var key in lastDigits) if (lastDigits[key] > maxSameLast) maxSameLast = lastDigits[key];
+  var maxSection = 0;
+  for (i = 0; i < sections.length; i++) if (sections[i] > maxSection) maxSection = sections[i];
+
+  var penalty = 0;
+  penalty += ratioPenalty(odd, nums.length);            /* 홀짝 3:3 중심 */
+  penalty += ratioPenalty(low, nums.length);            /* 저고 3:3 중심 */
+  if (maxRun >= 3) penalty += 4;                        /* 연속 3개 이상 감점 */
+  if (sum < 100) penalty += (100 - sum) / 25;           /* 합계 100~175 권장 */
+  else if (sum > 175) penalty += (sum - 175) / 25;
+  if (maxSameLast >= 3) penalty += 1.5;                 /* 끝수 3개 중복 감점 */
+  if (maxSection >= 4) penalty += 1;                    /* 구간 쏠림 감점 */
+
+  return {
+    penalty: penalty, odd: odd, even: nums.length - odd,
+    low: low, high: nums.length - low, sum: sum,
+    maxRun: maxRun, maxSameLast: maxSameLast, maxSection: maxSection
+  };
+}
+
+function ratioPenalty(count, total) {
+  var half = total / 2;
+  var diff = Math.abs(count - half);
+  if (diff <= 0.5) return 0;      /* 3:3 */
+  if (diff <= 1.5) return 0;      /* 4:2 / 2:4 */
+  if (diff <= 2.5) return 2.5;    /* 5:1 / 1:5 */
+  return 6;                       /* 6:0 / 0:6 */
+}
+
+/* 고정수/제외수 검증 */
+function validateSelection(sel, pick) {
+  var need = pick || LOTTO.PICK;
+  var fixed = (sel && sel.fixed) ? sel.fixed : [];
+  var excluded = (sel && sel.excluded) ? sel.excluded : [];
+  var overlap = [];
+  for (var i = 0; i < fixed.length; i++) {
+    if (excluded.indexOf(fixed[i]) !== -1) overlap.push(fixed[i]);
+    if (fixed[i] < LOTTO.MIN || fixed[i] > LOTTO.MAX) return { ok: false, code: 'range', message: '번호는 1~45 사이여야 해요.' };
+  }
+  if (overlap.length) {
+    return { ok: false, code: 'overlap', message: '고정수와 제외수가 겹칩니다: ' + overlap.join(', ') };
+  }
+  if (fixed.length > need - 1 && need === LOTTO.PICK) {
+    return { ok: false, code: 'too-many-fixed', message: '고정수는 최대 5개까지 고를 수 있어요.' };
+  }
+  if (fixed.length + excluded.length > LOTTO.MAX) {
+    return { ok: false, code: 'too-many-excluded', message: '제외수가 너무 많아요.' };
+  }
+  if (LOTTO.MAX - fixed.length - excluded.length < need - fixed.length) {
+    return { ok: false, code: 'no-room', message: '제외수가 너무 많아요. 최대 ' + (LOTTO.MAX - need) + '개까지 뺄 수 있어요.' };
+  }
+  return { ok: true, code: 'ok', message: '' };
+}
+
+function buildPool(sel) {
+  var fixed = [];
+  var seenFixed = {};
+  var i, n;
+  var fixedIn = (sel && sel.fixed) ? sel.fixed : [];
+  for (i = 0; i < fixedIn.length; i++) {
+    n = Number(fixedIn[i]);
+    if (!seenFixed[n]) { seenFixed[n] = true; fixed.push(n); }
+  }
+  fixed.sort(function (a, b) { return a - b; });
+  var excludedIn = (sel && sel.excluded) ? sel.excluded : [];
+  var excl = {};
+  for (i = 0; i < excludedIn.length; i++) excl[Number(excludedIn[i])] = true;
+  var pool = [];
+  for (n = LOTTO.MIN; n <= LOTTO.MAX; n++) {
+    if (!seenFixed[n] && !excl[n]) pool.push(n);
+  }
+  return { fixed: fixed, pool: pool, need: LOTTO.PICK - fixed.length };
+}
+
+/* 풀에서 비복원 추출 후 고정수와 합쳐 오름차순 정렬 */
+function drawFromPool(built, rand) {
+  var copy = built.pool.slice();
+  var picked = [];
+  for (var i = 0; i < built.need; i++) {
+    var idx = randInt(copy.length, rand);
+    picked.push(copy[idx]);
+    copy[idx] = copy[copy.length - 1];
+    copy.pop();
+  }
+  return built.fixed.concat(picked).sort(function (a, b) { return a - b; });
+}
+
+/* 한 게임 생성: mode = 'balance' | 'random' */
+function pickNumbers(sel, rand) {
+  var check = validateSelection(sel);
+  if (!check.ok) { var err = new Error(check.message); err.code = check.code; throw err; }
+  var built = buildPool(sel);
+  var mode = (sel && sel.mode) || 'balance';
+  if (mode !== 'balance') return drawFromPool(built, rand);
+
+  var best = null, bestPenalty = Infinity, attempts = 260;
+  for (var i = 0; i < attempts; i++) {
+    var candidate = drawFromPool(built, rand);
+    var score = evaluateBalance(candidate);
+    if (score.penalty < bestPenalty) { best = candidate; bestPenalty = score.penalty; }
+    if (bestPenalty === 0) break;  /* 완벽 균형이면 즉시 종료 */
+  }
+  return best;
+}
+
+function generateGames(count, sel, rand) {
+  var n = Math.max(1, Math.min(5, Number(count) || 1));
+  var out = [];
+  for (var i = 0; i < n; i++) out.push(pickNumbers(sel, rand));
+  return out;
+}
+
+/* 실제 추첨 대조: 1~5등 또는 0(낙첨) */
+function matchRank(mine, draw, bonus) {
+  var hits = 0;
+  for (var i = 0; i < mine.length; i++) {
+    if (draw.indexOf(mine[i]) !== -1) hits++;
+  }
+  if (hits === 6) return 1;
+  if (hits === 5) return (bonus !== undefined && mine.indexOf(bonus) !== -1) ? 2 : 3;
+  if (hits === 4) return 4;
+  if (hits === 3) return 5;
+  return 0;
+}
+
+/* 기하분포로 "첫 당첨 회차" 샘플링 (라운드 독립 가정) */
+function firstHitRound(p, rand) {
+  var u = rand ? rand() : defaultRand();
+  if (u <= 0) u = 1e-12;
+  if (u >= 1) u = 1 - 1e-12;
+  var log1p = Math.log1p ? Math.log1p : function (x) { return Math.log(1 + x); };
+  var denom = log1p(-p);
+  var round = Math.ceil(Math.log(1 - u) / denom);
+  if (!isFinite(round) || round < 1) round = 1;
+  return round;
+}
+
+/* ── 표시용 포맷 ── */
+function formatInt(n) {
+  if (!isFinite(n)) return '∞';
+  var s = String(Math.round(n));
+  return s.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
+function formatWon(n) {
+  if (!isFinite(n)) return '계산 불가';
+  var neg = n < 0;
+  var v = Math.abs(Math.round(n));
+  var eok = Math.floor(v / 100000000);
+  var man = Math.floor((v % 100000000) / 10000);
+  var rest = v % 10000;
+  var parts = [];
+  if (eok > 0) parts.push(formatInt(eok) + '억');
+  if (man > 0) parts.push(formatInt(man) + '만');
+  if (rest > 0 || parts.length === 0) parts.push(formatInt(rest));
+  return (neg ? '-' : '') + parts.join(' ') + '원';
+}
+
+function formatYears(rounds, gamesPerWeek) {
+  var perWeek = gamesPerWeek || 1;
+  var years = rounds / perWeek / 52.18;
+  if (years < 1) return (years * 12).toFixed(1) + '개월';
+  if (years < 10000) return formatInt(years) + '년';
+  return formatInt(years / 10000) + '만 년';
+}
+
+/* "3, 11, 23" / "3 11 23" / "031123314044" 형태 파싱 */
+function parseNumbers(text) {
+  var cleaned = String(text || '').replace(/[^0-9,.\s]/g, ' ');
+  var tokens = cleaned.split(/[\s,]+/);
+  var out = [];
+  for (var i = 0; i < tokens.length; i++) {
+    if (!tokens[i]) continue;
+    var t = tokens[i];
+    if (t.length > 2) {                       /* 키패드로 붙여 입력한 경우 2자리씩 분할 */
+      var k;
+      for (k = 0; k + 2 <= t.length; k += 2) out.push(parseInt(t.substr(k, 2), 10));
+      if (t.length % 2 === 1) out.push(parseInt(t.substr(t.length - 1), 10));
+    } else {
+      var n = parseInt(t, 10);
+      if (!isNaN(n)) out.push(n);
+    }
+  }
+  return out.filter(function (v) { return !isNaN(v); });
+}
+
+/* 시뮬레이션 입력 검증 */
+function validateMine(nums) {
+  var uniq = [];
+  for (var i = 0; i < nums.length; i++) {
+    var n = nums[i];
+    if (n < LOTTO.MIN || n > LOTTO.MAX) return { ok: false, message: '1~45 사이 번호만 넣어주세요.' };
+    if (uniq.indexOf(n) === -1) uniq.push(n);
+  }
+  if (uniq.length !== LOTTO.PICK) return { ok: false, message: '서로 다른 번호 6개를 넣어주세요.' };
+  return { ok: true, message: '', numbers: uniq.sort(function (a, b) { return a - b; }) };
+}
+
+function gameText(nums) {
+  return nums.join(', ');
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    LOTTO: LOTTO, ballClass: ballClass, combinations: combinations, TOTAL_COMBOS: TOTAL_COMBOS,
+    rankCombos: rankCombos, rankOdds: rankOdds, evaluateBalance: evaluateBalance,
+    validateSelection: validateSelection, buildPool: buildPool, pickNumbers: pickNumbers,
+    generateGames: generateGames, matchRank: matchRank, firstHitRound: firstHitRound,
+    formatInt: formatInt, formatWon: formatWon, formatYears: formatYears,
+    parseNumbers: parseNumbers, validateMine: validateMine, gameText: gameText,
+    RANK_PRIZE_ASSUMED: RANK_PRIZE_ASSUMED, TICKET_PRICE: TICKET_PRICE
+  };
+}
+/* ===== __CORE_END__ ===== */
+
+
+/* ================================================================
+   광고 설정 (배포 시 여기만 채우면 됨)
+   ================================================================ */
+var ADS_CONFIG = {
+  adsense: { client: 'ca-pub-XXXXXXXXXXXXXXXX', slotTop: '0000000000', slotBottom: '0000000000' },
+  adfit:   { unitTop: 'DAN-XXXXXXXXXXXXXXXX', unitBottom: 'DAN-XXXXXXXXXXXXXXXX' },
+  admob: {
+    androidAppId: 'ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY',
+    bannerUnitId: 'ca-app-pub-XXXXXXXXXXXXXXXX/1111111111',
+    interstitialUnitId: 'ca-app-pub-XXXXXXXXXXXXXXXX/2222222222',
+    interstitialEvery: 3   /* 결과 생성 3회마다 전면광고 1회 */
+  },
+  toss: {
+    /* 토스 쉐어링크 URL을 넣으면 하단 슬롯이 활성화됩니다. 비워두면 안내 문구만 표시. */
+    sharelinkUrl: '',
+    title: '오늘의 행운 추천템',
+    desc: '직장인 로또족이 많이 찾는 아이템 모아보기'
+  }
+};
+
+/* ================================================================
+   앱 UI
+   ================================================================ */
+(function () {
+  'use strict';
+
+  var STORE_SETTINGS = 'lotto45.settings.v1';
+  var STORE_HISTORY = 'lotto45.history.v1';
+  var HISTORY_MAX = 30;
+
+  var el = {
+    grid: document.getElementById('ballGrid'),
+    chips: document.getElementById('chips'),
+    countSeg: document.getElementById('countSeg'),
+    modeSeg: document.getElementById('modeSeg'),
+    modeDesc: document.getElementById('modeDesc'),
+    poolHint: document.getElementById('poolHint'),
+    results: document.getElementById('results'),
+    btnGenerate: document.getElementById('btnGenerate'),
+    btnCopy: document.getElementById('btnCopy'),
+    btnReset: document.getElementById('btnReset'),
+    simInput: document.getElementById('simInput'),
+    simTargets: document.getElementById('simTargets'),
+    simOut: document.getElementById('simOut'),
+    simRounds: document.getElementById('simRounds'),
+    simMine: document.getElementById('simMine'),
+    simTargetLabel: document.getElementById('simTargetLabel'),
+    simProb: document.getElementById('simProb'),
+    simExpect: document.getElementById('simExpect'),
+    simCost: document.getElementById('simCost'),
+    simPrize: document.getElementById('simPrize'),
+    simJudge: document.getElementById('simJudge'),
+    btnSimulate: document.getElementById('btnSimulate'),
+    btnSimUseLast: document.getElementById('btnSimUseLast'),
+    btnSimRandom: document.getElementById('btnSimRandom'),
+    oddsRows: document.getElementById('oddsRows'),
+    historyList: document.getElementById('historyList'),
+    btnClearHistory: document.getElementById('btnClearHistory'),
+    affSlot: document.getElementById('affSlot'),
+    affTitle: document.getElementById('affTitle'),
+    affDesc: document.getElementById('affDesc'),
+    toast: document.getElementById('toast')
+  };
+
+  var state = {
+    count: 3,
+    mode: 'balance',
+    fixed: [],
+    excluded: [],
+    lastGames: [],
+    history: [],
+    target: 1,
+    generating: false,
+    genCount: 0
+  };
+
+  /* ── 저장소 ── */
+  function loadJSON(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      return JSON.parse(raw);
+    } catch (e) { return fallback; }
+  }
+  function saveJSON(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* 사생활 보호 모드 등 */ }
+  }
+
+  function loadSettings() {
+    var s = loadJSON(STORE_SETTINGS, null);
+    if (!s || typeof s !== 'object') return;
+    if (s.count >= 1 && s.count <= 5) state.count = s.count;
+    if (s.mode === 'random' || s.mode === 'balance') state.mode = s.mode;
+    if (Object.prototype.toString.call(s.fixed) === '[object Array]') state.fixed = s.fixed;
+    if (Object.prototype.toString.call(s.excluded) === '[object Array]') state.excluded = s.excluded;
+  }
+  function saveSettings() {
+    saveJSON(STORE_SETTINGS, { count: state.count, mode: state.mode, fixed: state.fixed, excluded: state.excluded });
+  }
+
+  /* ── 토스트 ── */
+  var toastTimer = null;
+  function toast(msg) {
+    el.toast.textContent = msg;
+    el.toast.className = 'show';
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.toast.className = ''; }, 1900);
+  }
+
+  /* ── 번호판 ── */
+  function buildGrid() {
+    var frag = document.createDocumentFragment();
+    for (var n = LOTTO.MIN; n <= LOTTO.MAX; n++) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ball ' + ballClass(n);
+      b.textContent = String(n);
+      b.setAttribute('data-n', String(n));
+      b.setAttribute('aria-label', n + '번');
+      b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', onBallClick);
+      frag.appendChild(b);
+    }
+    el.grid.appendChild(frag);
+  }
+
+  function onBallClick(ev) {
+    var btn = ev.currentTarget;
+    var n = Number(btn.getAttribute('data-n'));
+    var inFixed = state.fixed.indexOf(n) !== -1;
+    var inExcl = state.excluded.indexOf(n) !== -1;
+    if (inFixed) {
+      state.fixed = state.fixed.filter(function (x) { return x !== n; });
+      state.excluded.push(n);
+    } else if (inExcl) {
+      state.excluded = state.excluded.filter(function (x) { return x !== n; });
+    } else {
+      if (state.fixed.length >= 5) {
+        toast('고정수는 최대 5개까지 선택할 수 있어요');
+        return;
+      }
+      state.fixed.push(n);
+    }
+    saveSettings();
+    syncGrid();
+    renderChips();
+  }
+
+  function syncGrid() {
+    var buttons = el.grid.children;
+    for (var i = 0; i < buttons.length; i++) {
+      var b = buttons[i];
+      var n = Number(b.getAttribute('data-n'));
+      var isFixed = state.fixed.indexOf(n) !== -1;
+      var isExcl = state.excluded.indexOf(n) !== -1;
+      b.className = 'ball ' + ballClass(n) + (isFixed ? ' fixed' : '') + (isExcl ? ' excl' : '');
+      b.setAttribute('aria-pressed', isFixed ? 'true' : isExcl ? 'mixed' : 'false');
+    }
+    var remain = LOTTO.MAX - state.fixed.length - state.excluded.length;
+    el.poolHint.textContent = '고정 ' + state.fixed.length + ' · 제외 ' + state.excluded.length + ' · 남은 ' + remain + '개';
+    var maxExcl = LOTTO.MAX - LOTTO.PICK;
+    if (state.excluded.length > maxExcl) el.poolHint.textContent += ' ⚠';
+  }
+
+  function renderChips() {
+    el.chips.innerHTML = '';
+    if (!state.fixed.length && !state.excluded.length) {
+      var hint = document.createElement('span');
+      hint.className = 'hint';
+      hint.textContent = '선택한 고정수·제외수가 없어요 (전체 랜덤)';
+      el.chips.appendChild(hint);
+      return;
+    }
+    state.fixed.slice().sort(function (a, b) { return a - b; }).forEach(function (n) {
+      el.chips.appendChild(makeChip('고정 ' + n, 'on-f', function () {
+        state.fixed = state.fixed.filter(function (x) { return x !== n; });
+        saveSettings(); syncGrid(); renderChips();
+      }));
+    });
+    state.excluded.slice().sort(function (a, b) { return a - b; }).forEach(function (n) {
+      el.chips.appendChild(makeChip('제외 ' + n, 'on-x', function () {
+        state.excluded = state.excluded.filter(function (x) { return x !== n; });
+        saveSettings(); syncGrid(); renderChips();
+      }));
+    });
+  }
+
+  function makeChip(text, cls, onRemove) {
+    var span = document.createElement('span');
+    span.className = 'chip ' + cls;
+    span.textContent = text;
+    var x = document.createElement('button');
+    x.type = 'button';
+    x.textContent = '✕';
+    x.setAttribute('aria-label', text + ' 해제');
+    x.addEventListener('click', onRemove);
+    span.appendChild(x);
+    return span;
+  }
+
+  /* ── 세그먼트 버튼 ── */
+  function syncSeg() {
+    var cb = el.countSeg.children;
+    for (var i = 0; i < cb.length; i++) {
+      cb[i].setAttribute('aria-pressed', Number(cb[i].getAttribute('data-count')) === state.count ? 'true' : 'false');
+    }
+    var mb = el.modeSeg.children;
+    for (var j = 0; j < mb.length; j++) {
+      mb[j].setAttribute('aria-pressed', mb[j].getAttribute('data-mode') === state.mode ? 'true' : 'false');
+    }
+    el.modeDesc.textContent = state.mode === 'balance'
+      ? '홀짝·고저 3:3 중심, 연속수 3개 이상과 극단 합계를 피해서 뽑아요.'
+      : '1~45에서 완전 무작위로 뽑아요. 모든 조합의 확률은 같아요.';
+  }
+
+  el.countSeg.addEventListener('click', function (ev) {
+    var btn = ev.target.closest ? ev.target.closest('button[data-count]') : null;
+    if (!btn) return;
+    state.count = Number(btn.getAttribute('data-count'));
+    saveSettings();
+    syncSeg();
+  });
+
+  el.modeSeg.addEventListener('click', function (ev) {
+    var btn = ev.target.closest ? ev.target.closest('button[data-mode]') : null;
+    if (!btn) return;
+    state.mode = btn.getAttribute('data-mode');
+    saveSettings();
+    syncSeg();
+  });
+
+  /* ── 결과 렌더 ── */
+  var GAME_LABELS = ['A', 'B', 'C', 'D', 'E'];
+
+  function renderResults(games, animate) {
+    el.results.innerHTML = '';
+    if (!games || !games.length) {
+      var empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = '아직 번호가 없어요. 위 버튼을 눌러 6개 번호를 뽑아보세요.';
+      el.results.appendChild(empty);
+      return;
+    }
+    games.forEach(function (nums, i) {
+      var score = evaluateBalance(nums);
+      var card = document.createElement('div');
+      card.className = 'game';
+      card.style.animationDelay = (animate ? i * 0.06 : 0) + 's';
+
+      var top = document.createElement('div');
+      top.className = 'game-top';
+      var label = document.createElement('span');
+      label.className = 'game-label';
+      label.textContent = GAME_LABELS[i] + ' 게임';
+      var meta = document.createElement('span');
+      meta.className = 'game-meta';
+      meta.textContent = '합 ' + score.sum + ' · 홀짝 ' + score.odd + ':' + score.even + ' · 저고 ' + score.low + ':' + score.high;
+      top.appendChild(label);
+      top.appendChild(meta);
+      card.appendChild(top);
+
+      var balls = document.createElement('div');
+      balls.className = 'game-balls';
+      nums.forEach(function (n) {
+        var b = document.createElement('span');
+        b.className = 'ball ' + ballClass(n);
+        b.textContent = String(n);
+        balls.appendChild(b);
+      });
+      card.appendChild(balls);
+      el.results.appendChild(card);
+    });
+  }
+
+  /* ── 생성 ── */
+  function generate() {
+    if (state.generating) return;
+    var check = validateSelection({ fixed: state.fixed, excluded: state.excluded });
+    if (!check.ok) { toast(check.message); return; }
+
+    state.generating = true;
+    el.btnGenerate.disabled = true;
+    el.btnGenerate.textContent = '뽑는 중…';
+
+    setTimeout(function () {
+      var games;
+      try {
+        games = generateGames(state.count, { mode: state.mode, fixed: state.fixed, excluded: state.excluded });
+      } catch (e) {
+        toast(e.message || '번호 생성에 실패했어요');
+        state.generating = false;
+        el.btnGenerate.disabled = false;
+        el.btnGenerate.textContent = '번호 생성하기';
+        return;
+      }
+      state.lastGames = games;
+      renderResults(games, true);
+      addHistory(games);
+      fillSimFromGames(games);
+
+      state.generating = false;
+      el.btnGenerate.disabled = false;
+      el.btnGenerate.textContent = '번호 생성하기';
+
+      state.genCount++;
+      maybeShowInterstitial();
+      try { el.results.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+    }, 160);
+  }
+
+  el.btnGenerate.addEventListener('click', generate);
+
+  el.btnReset.addEventListener('click', function () {
+    state.fixed = [];
+    state.excluded = [];
+    saveSettings();
+    syncGrid();
+    renderChips();
+    toast('선택을 초기화했어요');
+  });
+
+  /* ── 클립보드 ── */
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then (function () {
+        toast('복사했어요: ' + text);
+      })['catch'](function () { fallbackCopy(text); });
+    } else {
+      fallbackCopy(text);
+    }
+  }
+
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      toast('복사했어요: ' + text);
+    } catch (e) {
+      toast('복사에 실패했어요');
+    }
+    document.body.removeChild(ta);
+  }
+
+  el.btnCopy.addEventListener('click', function () {
+    if (!state.lastGames.length) { toast('먼저 번호를 생성해 주세요'); return; }
+    var lines = state.lastGames.map(function (g, i) {
+      return GAME_LABELS[i] + ' ' + g.map(function (n) { return n < 10 ? '0' + n : '' + n; }).join(' ');
+    });
+    copyText(lines.join('\n'));
+  });
+
+  /* ── 기록 ── */
+  function loadHistory() {
+    var raw = loadJSON(STORE_HISTORY, []);
+    state.history = Object.prototype.toString.call(raw) === '[object Array]' ? raw : [];
+  }
+
+  function addHistory(games) {
+    var item = {
+      id: 'g' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+      ts: Date.now(),
+      mode: state.mode,
+      fixed: state.fixed.slice(),
+      excluded: state.excluded.slice(),
+      games: games.map(function (g) { return g.slice(); })
+    };
+    state.history.unshift(item);
+    if (state.history.length > HISTORY_MAX) state.history = state.history.slice(0, HISTORY_MAX);
+    saveJSON(STORE_HISTORY, state.history);
+    renderHistory();
+  }
+
+  function renderHistory() {
+    el.historyList.innerHTML = '';
+    if (!state.history.length) {
+      var empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = '이 기기에 저장된 기록이 없어요.';
+      el.historyList.appendChild(empty);
+      return;
+    }
+    state.history.forEach(function (item) {
+      var box = document.createElement('div');
+      box.className = 'hist-item';
+
+      var head = document.createElement('div');
+      head.className = 'hist-head';
+      var time = document.createElement('span');
+      time.className = 'hist-time';
+      time.textContent = formatTime(item.ts) + ' · ' + (item.mode === 'balance' ? '균형' : '랜덤')
+        + (item.fixed && item.fixed.length ? ' · 고정 ' + item.fixed.join('/') : '')
+        + (item.excluded && item.excluded.length ? ' · 제외 ' + item.excluded.length + '개' : '');
+      var acts = document.createElement('div');
+      acts.className = 'hist-actions';
+      var copyBtn = document.createElement('button');
+      copyBtn.className = 'mini-btn';
+      copyBtn.type = 'button';
+      copyBtn.textContent = '복사';
+      copyBtn.addEventListener('click', function () {
+        copyText(item.games.map(function (g) { return g.join(', '); }).join('\n'));
+      });
+      var useBtn = document.createElement('button');
+      useBtn.className = 'mini-btn';
+      useBtn.type = 'button';
+      useBtn.textContent = '시뮬';
+      useBtn.addEventListener('click', function () {
+        el.simInput.value = item.games[0].join(', ');
+        updateSimPreview();
+        el.simInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        toast('시뮬레이터에 넣었어요');
+      });
+      acts.appendChild(copyBtn);
+      acts.appendChild(useBtn);
+      head.appendChild(time);
+      head.appendChild(acts);
+      box.appendChild(head);
+
+      var row = document.createElement('div');
+      row.className = 'hist-balls';
+      item.games.forEach(function (g) {
+        var line = document.createElement('div');
+        line.style.display = 'flex';
+        line.style.gap = '4px';
+        line.style.width = '100%';
+        line.style.flexWrap = 'wrap';
+        g.forEach(function (n) {
+          var b = document.createElement('span');
+          b.className = 'ball ' + ballClass(n);
+          b.textContent = String(n);
+          line.appendChild(b);
+        });
+        line.style.marginBottom = '2px';
+        row.appendChild(line);
+      });
+      box.appendChild(row);
+      el.historyList.appendChild(box);
+    });
+  }
+
+  function formatTime(ts) {
+    var d = new Date(ts);
+    var mm = d.getMonth() + 1;
+    var dd = d.getDate();
+    var hh = d.getHours();
+    var mi = d.getMinutes();
+    return mm + '/' + dd + ' ' + (hh < 10 ? '0' : '') + hh + ':' + (mi < 10 ? '0' : '') + mi;
+  }
+
+  el.btnClearHistory.addEventListener('click', function () {
+    if (!state.history.length) { toast('지울 기록이 없어요'); return; }
+    if (typeof confirm === 'function' && !confirm('저장된 생성 기록을 모두 지울까요?')) return;
+    state.history = [];
+    saveJSON(STORE_HISTORY, state.history);
+    renderHistory();
+    toast('기록을 지웠어요');
+  });
+
+  /* ── 시뮬레이터 ── */
+  function buildTargets() {
+    for (var rank = 1; rank <= 5; rank++) {
+      var p = rankOdds(rank);
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('data-rank', String(rank));
+      b.setAttribute('aria-pressed', rank === state.target ? 'true' : 'false');
+      b.innerHTML = rank + '등<span class="odd">1/' + formatInt(1 / p) + '</span>';
+      b.addEventListener('click', function (ev) {
+        state.target = Number(ev.currentTarget.getAttribute('data-rank'));
+        var sibs = el.simTargets.children;
+        for (var i = 0; i < sibs.length; i++) {
+          sibs[i].setAttribute('aria-pressed', Number(sibs[i].getAttribute('data-rank')) === state.target ? 'true' : 'false');
+        }
+        updateSimPreview();
+      });
+      el.simTargets.appendChild(b);
+    }
+  }
+
+  function updateSimPreview() {
+    var parsed = validateMine(parseNumbers(el.simInput.value));
+    var p = rankOdds(state.target);
+    el.simMine.textContent = parsed.ok ? parsed.numbers.join(', ') : '—';
+    el.simTargetLabel.textContent = state.target + '등';
+    el.simProb.textContent = '1 / ' + formatInt(1 / p);
+    el.simExpect.textContent = formatInt(1 / p) + '회';
+    el.simCost.textContent = formatWon(TICKET_PRICE * Math.round(1 / p));
+    el.simPrize.textContent = formatWon(RANK_PRIZE_ASSUMED[state.target]) + ' (가정)';
+    if (typeof simRunning === 'undefined' || !simRunning) {
+      if (!simHasResult) el.simRounds.innerHTML = '대기 중';
+    }
+  }
+
+  function fillSimFromGames(games) {
+    if (!games || !games.length) return;
+    if (el.simInput.value.trim()) return;   /* 사용자가 직접 넣은 값은 유지 */
+    el.simInput.value = games[0].join(', ');
+    updateSimPreview();
+  }
+
+  el.btnSimUseLast.addEventListener('click', function () {
+    if (!state.lastGames.length) { toast('먼저 번호를 생성해 주세요'); return; }
+    el.simInput.value = state.lastGames[0].join(', ');
+    updateSimPreview();
+  });
+
+  el.btnSimRandom.addEventListener('click', function () {
+    var games = generateGames(1, { mode: 'random', fixed: [], excluded: [] });
+    el.simInput.value = games[0].join(', ');
+    updateSimPreview();
+  });
+
+  var simRunning = false;
+  var simHasResult = false;
+
+  function animateCounter(from, to, dur, onTick, done) {
+    var start = null;
+    var easeOut = function (t) { return 1 - Math.pow(1 - t, 3); };
+    function frame(ts) {
+      if (start === null) start = ts;
+      var t = Math.min(1, (ts - start) / dur);
+      var v = from + (to - from) * easeOut(t);
+      onTick(v);
+      if (t < 1) requestAnimationFrame(frame);
+      else done();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function simulate() {
+    if (simRunning) return;
+    var parsed = validateMine(parseNumbers(el.simInput.value));
+    if (!parsed.ok) { toast(parsed.message); el.simInput.focus(); return; }
+
+    el.simInput.value = parsed.numbers.join(', ');
+    var p = rankOdds(state.target);
+    var expect = Math.round(1 / p);
+    var rounds = firstHitRound(p);
+    simRunning = true;
+    el.btnSimulate.disabled = true;
+    el.btnSimulate.textContent = '추첨 중…';
+    el.simJudge.style.display = 'none';
+
+    var shown = 0;
+    animateCounter(0, Math.min(rounds, 999999999), 1150, function (v) {
+      var cur = Math.max(0, Math.round(v));
+      if (cur !== shown) {
+        shown = cur;
+        el.simRounds.innerHTML = formatInt(cur) + '<small>회</small>';
+      }
+    }, function () {
+      el.simRounds.innerHTML = formatInt(rounds) + '<small>회 만에 ' + state.target + '등</small>';
+
+      var prize = RANK_PRIZE_ASSUMED[state.target];
+      var cost = rounds * TICKET_PRICE;
+      var profit = prize - cost;
+      el.simMine.textContent = parsed.numbers.join(', ');
+      el.simTargetLabel.textContent = state.target + '등';
+      el.simProb.textContent = '1 / ' + formatInt(1 / p);
+      el.simExpect.textContent = formatInt(expect) + '회';
+      el.simCost.textContent = formatWon(cost) + ' (' + formatInt(rounds) + '게임)';
+      el.simPrize.textContent = formatWon(prize) + ' (가정)';
+      el.simJudge.style.display = 'block';
+      if (profit > 0) {
+        el.simJudge.className = 'judge win';
+        el.simJudge.textContent = '🎉 ' + formatWon(profit) + ' 이익! 기간 ' + formatYears(rounds, 5) + '(매주 5게임)';
+      } else if (profit === 0) {
+        el.simJudge.className = 'judge win';
+        el.simJudge.textContent = '🤝 본전! 기간 ' + formatYears(rounds, 5) + '(매주 5게임)';
+      } else {
+        el.simJudge.className = 'judge lose';
+        el.simJudge.textContent = '😢 손실 ' + formatWon(-profit) + ' · 기간 ' + formatYears(rounds, 5) + '(매주 5게임)';
+      }
+      simRunning = false;
+      simHasResult = true;
+      el.btnSimulate.disabled = false;
+      el.btnSimulate.textContent = '다시 시뮬레이션';
+      state.genCount++;
+      maybeShowInterstitial();
+    });
+  }
+
+  el.btnSimulate.addEventListener('click', simulate);
+  el.simInput.addEventListener('input', updateSimPreview);
+  el.simInput.addEventListener('blur', function () {
+    var parsed = validateMine(parseNumbers(el.simInput.value));
+    if (parsed.ok) el.simInput.value = parsed.numbers.join(', ');
+  });
+
+  function renderOdds() {
+    var frag = document.createDocumentFragment();
+    for (var rank = 1; rank <= 5; rank++) {
+      var p = rankOdds(rank);
+      var expect = Math.round(1 / p);
+      var row = document.createElement('div');
+      row.className = 'odds-row';
+      var left = document.createElement('span');
+      left.textContent = rank + '등 · ' + formatWon(RANK_PRIZE_ASSUMED[rank]) + (rank <= 3 ? '(가정)' : '(고정)');
+      var right = document.createElement('b');
+      right.textContent = '1/' + formatInt(1 / p) + ' · ' + formatInt(expect) + '회 · ' + formatYears(expect, 5);
+      row.appendChild(left);
+      row.appendChild(right);
+      frag.appendChild(row);
+    }
+    el.oddsRows.appendChild(frag);
+  }
+
+  /* ── 광고: AdMob 전면광고 훅 ── */
+  // AdMob Interstitial Hook — Capacitor AdMob 플러그인 / 네이티브 브리지가 있으면 호출
+  function maybeShowInterstitial() {
+    var cfg = ADS_CONFIG.admob;
+    if (!cfg || !cfg.interstitialUnitId || cfg.interstitialUnitId.indexOf('XXXX') !== -1) return;
+    if (state.genCount % cfg.interstitialEvery !== 0) return;
+    try {
+      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob) {
+        window.Capacitor.Plugins.AdMob.showInterstitial();
+      } else if (window.AndroidAds && typeof window.AndroidAds.showInterstitial === 'function') {
+        window.AndroidAds.showInterstitial(cfg.interstitialUnitId);
+      }
+    } catch (e) { /* 광고 실패는 앱 동작에 영향 없음 */ }
+  }
+  // AdMob Interstitial Hook 끝
+
+  /* ── 제휴 슬롯 ── */
+  function setupAffSlot() {
+    var url = ADS_CONFIG.toss.sharelinkUrl;
+    if (ADS_CONFIG.toss.title) el.affTitle.textContent = ADS_CONFIG.toss.title;
+    if (ADS_CONFIG.toss.desc) el.affDesc.textContent = ADS_CONFIG.toss.desc;
+    if (url) {
+      el.affSlot.setAttribute('href', url);
+      el.affSlot.setAttribute('target', '_blank');
+    } else {
+      el.affSlot.setAttribute('href', '#');
+      el.affSlot.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        toast('제휴 링크를 준비 중이에요');
+      });
+    }
+  }
+
+  /* ── PWA 설치 ── */
+  var deferredPrompt = null;
+  var installBtn = document.getElementById('installBtn');
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (installBtn) installBtn.style.display = 'flex';
+  });
+  if (installBtn) {
+    installBtn.addEventListener('click', function () {
+      window.showInstallPrompt();
+    });
+  }
+  window.showInstallPrompt = function () {
+    if (!deferredPrompt) { toast('브라우저 메뉴에서 "홈 화면에 추가"를 눌러주세요'); return; }
+    deferredPrompt.prompt();
+    deferredPrompt = null;
+    if (installBtn) installBtn.style.display = 'none';
+  };
+
+  /* ── 시작 ── */
+  function init() {
+    loadSettings();
+    loadHistory();
+    buildGrid();
+    buildTargets();
+    renderOdds();
+    syncGrid();
+    renderChips();
+    syncSeg();
+    renderResults([], false);
+    renderHistory();
+    setupAffSlot();
+    updateSimPreview();
+
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js')['catch'](function () {});
+      });
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>

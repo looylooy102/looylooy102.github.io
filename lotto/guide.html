@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>로또 6/45 확률 완전 정리 · 고정수·제외수는 정말 효과가 있을까?</title>
+<meta name="description" content="로또 6/45의 실제 확률 구조, 등수별 당첨 확률, 고정수·제외수와 균형 조합이 확률에 미치는 영향, 그리고 현명한 구매 습관을 정리했습니다.">
+<meta name="theme-color" content="#0b1020">
+<style>
+  :root{--bg:#080c18;--txt:#e8edff;--muted:#9aa6c4;--gold:#ffd97a;--line:rgba(255,255,255,.1)}
+  *{box-sizing:border-box}
+  body{margin:0;background:
+      radial-gradient(800px 480px at 10% -6%,rgba(255,207,77,.14),transparent 60%),
+      radial-gradient(700px 420px at 96% 4%,rgba(105,200,242,.12),transparent 60%),
+      var(--bg);
+    color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+    line-height:1.8;letter-spacing:-.01em}
+  .wrap{max-width:680px;margin:0 auto;padding:26px 18px 70px}
+  .top{font-size:12px;color:var(--muted);margin-bottom:10px}
+  .top a{color:var(--gold);text-decoration:none}
+  h1{font-size:23px;line-height:1.35;margin:0 0 8px;font-weight:900;letter-spacing:-.03em}
+  .lead{font-size:13.5px;color:var(--muted);margin:0 0 26px}
+  h2{font-size:16px;margin:34px 0 10px;color:var(--gold);letter-spacing:-.02em}
+  h3{font-size:14px;margin:20px 0 6px}
+  p,li{font-size:13.5px;color:#c9d2ea}
+  ul,ol{padding-left:20px}
+  li{margin:5px 0}
+  b{color:#fff}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:12.5px}
+  th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left}
+  th{color:var(--muted);font-weight:700;font-size:11.5px}
+  td b{font-variant-numeric:tabular-nums}
+  .box{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:18px 0}
+  .box p{margin:0;font-size:13px}
+  .cta{display:block;text-align:center;text-decoration:none;color:#241a00;font-weight:900;
+    background:linear-gradient(180deg,#ffcf4d,#ffb01f);border-radius:14px;padding:14px;margin:26px 0 8px;
+    box-shadow:0 8px 22px rgba(255,176,31,.28)}
+  footer{margin-top:36px;border-top:1px solid var(--line);padding-top:16px;font-size:11px;color:#5f6985;line-height:1.7}
+  footer a{color:#8b95b3}
+  .ball{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;
+    font-size:12px;font-weight:800;color:#fff;margin-right:2px;background:#666;
+    background-image:radial-gradient(circle at 32% 26%,rgba(255,255,255,.5),transparent 58%)}
+  .b1{background-color:#fbc400}.b2{background-color:#69c8f2}.b3{background-color:#ff7272}.b4{background-color:#aaa}.b5{background-color:#b0d840}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="index.html">← 번호 생성기로 돌아가기</a></div>
+
+  <h1>로또 6/45 확률 완전 정리<br>고정수·제외수는 정말 효과가 있을까?</h1>
+  <p class="lead">2026년 12월 기준 · 읽는 시간 약 5분</p>
+
+  <p>로또를 살 때 가장 많이 나오는 질문은 두 가지입니다. "어떤 번호가 잘 나오나요?" 그리고 "제외수를 빼면 확률이 올라가나요?" 결론부터 말하면 <b>어떤 번호를 고르든 1등 확률은 똑같습니다.</b> 다만 그 사실을 정확히 알면, 같은 1,000원을 조금 더 즐겁고 합리적으로 쓸 수 있습니다.</p>
+
+  <h2>1. 45개 중 6개, 경우의 수는 8,145,060가지</h2>
+  <p>로또 6/45는 1부터 45까지의 번호 중 순서 없이 6개를 고릅니다. 이때 나올 수 있는 조합의 수는 다음과 같습니다.</p>
+  <div class="box"><p><b>₄₅C₆ = 8,145,060</b> — 1등 확률은 <b>1/8,145,060</b>, 약 0.0000123%입니다.</p></div>
+  <p>이 숫자가 얼마나 큰지 감이 잘 오지 않는다면 이렇게 생각해 보세요. 매주 5게임씩 산다면 1년에 260게임, 1등이 한 번 나올 때까지 <b>평균 31,327년</b>이 걸립니다. 매주 같은 번호를 고집해도, 매번 다른 번호를 뽑아도 이 평균은 변하지 않습니다.</p>
+
+  <h3>등수별 확률</h3>
+  <table>
+    <thead><tr><th>등수</th><th>조건</th><th>확률</th><th>평균 기대 회차</th></tr></thead>
+    <tbody>
+      <tr><td><b>1등</b></td><td>6개 일치</td><td><b>1 / 8,145,060</b></td><td>8,145,060회</td></tr>
+      <tr><td><b>2등</b></td><td>5개 + 보너스</td><td><b>1 / 1,357,510</b></td><td>1,357,510회</td></tr>
+      <tr><td><b>3등</b></td><td>5개 일치</td><td><b>1 / 34,808</b></td><td>34,808회</td></tr>
+      <tr><td><b>4등</b></td><td>4개 일치</td><td><b>1 / 733</b></td><td>733회</td></tr>
+      <tr><td><b>5등</b></td><td>3개 일치</td><td><b>1 / 45</b></td><td>45회</td></tr>
+    </tbody>
+  </table>
+  <p>5등은 45회에 한 번, 즉 매주 5게임씩 사면 두 달에 한 번 정도 5,000원을 받습니다. 이 "체감"이 로또가 계속 팔리는 이유이기도 합니다. 3개만 맞아도 보상이 있으니까요. 하지만 4·5등은 고정 당첨금(50,000원 / 5,000원)이라, 5등만 계속 나와도 구매 금액을 회수하기는 어렵습니다.</p>
+
+  <h2>2. 고정수와 제외수를 쓰면 확률이 올라갈까?</h2>
+  <p><b>아니요. 확률은 그대로입니다.</b> 정확히는, 내가 고를 수 있는 조합의 수가 줄어들 뿐입니다.</p>
+  <ul>
+    <li>고정수 2개를 정하면 남은 4개를 43개 중에서 고르게 되어, 내 선택지가 123,410가지로 줄어듭니다.</li>
+    <li>제외수 10개를 빼면 남은 35개 중 6개를 고르게 되어, 선택지는 1,623,160가지가 됩니다.</li>
+  </ul>
+  <p>선택지가 줄면 "내가 살 수 있는 조합"도 줄어듭니다. 1등 확률은 여전히 1/8,145,060인데, 그 1등이 내가 고른 좁은 범위 안에 들어올 확률만 남는 구조입니다. 그래서 고정수를 쓰면 <b>당첨 확률이 오르는 것이 아니라, 이미 뽑힌 번호에 대한 미련이 줄어드는</b> 효과가 있습니다. "그 번호 뺀 게 아까워서"를 막아 주는 심리적 장치라고 이해하면 정확합니다.</p>
+
+  <h3>그런데 한 가지, 통계적으로 의미 있는 차이가 있습니다</h3>
+  <p>1등 당첨금은 정액이 아니라 <b>당첨자끼리 나눠 갖는 방식</b>입니다. 내가 산 조합이 다른 사람들이 많이 고르는 조합과 겹치면, 당첨되더라도 받는 금액이 줄어듭니다. 반대로 아무도 고르지 않은 조합이 당첨되면 1등 한 명이 전액을 받습니다.</p>
+  <p>그래서 실무적인 조언은 이렇습니다. <b>생일(1~31), 기념일, 연속된 숫자, 대각선 패턴</b>처럼 사람들이 즐겨 고르는 형태를 피하면, 같은 확률로 당첨됐을 때 <b>받는 금액이 커질 가능성</b>이 있습니다. 확률을 바꾸는 것이 아니라 기대 수익을 조금 높이는 차이입니다.</p>
+
+  <h2>3. 홀짝 3:3, 균형 조합은 정말 자주 나올까?</h2>
+  <p>흔히 "홀짝 비율 3:3이 가장 많이 나온다"고 합니다. 이 말은 절반만 맞습니다.</p>
+  <p>무작위로 6개를 뽑으면 홀짝이 3:3이 될 확률은 약 33%, 2:4나 4:2가 각각 약 23%입니다. 즉 <b>3:3이 가장 흔한 비율인 것은 사실</b>입니다. 하지만 이는 6:0이나 0:6 같은 극단 조합이 드물기 때문이며, 3:3 조합 하나하나의 확률은 6:0 조합 하나하나의 확률과 정확히 같습니다. 3:3 조합이 1만 개쯤 있고 6:0 조합은 1개뿐이라, "비율"로 보면 3:3이 흔해 보이는 것입니다.</p>
+  <div class="box">
+    <p><b>정리</b> — 균형 조합을 고르면 "평균적인 모양"의 번호가 나오고, 결과표를 볼 때 덜 어색합니다. 이는 만족감의 문제이지 확률의 문제가 아닙니다. 그래서 저희 앱은 <b>균형 추천</b>과 <b>완전 랜덤</b>을 모두 제공하고, 어느 쪽을 골라도 확률은 같다고 안내합니다.</p>
+  </div>
+
+  <h2>4. 기대값으로 보는 로또</h2>
+  <p>1게임 1,000원을 쓸 때 돌아오는 금액의 평균(기대값)은 대략 <b>500원 안팎</b>입니다. 우리나라 복권은 판매액의 절반 정도가 당첨금으로 돌아가고 나머지는 복권기금과 판매 수수료로 쓰이는 구조이기 때문입니다. 즉 <b>오래 살수록 평균적으로는 절반이 남습니다.</b> 이는 로또가 "투자"가 아니라 "오락 소비"라는 뜻입니다.</p>
+  <p>그래서 다음 세 가지만 지키면 충분합니다.</p>
+  <ol>
+    <li><b>예산을 먼저 정하세요.</b> 월 1만 원처럼 고정하고, 그 안에서만 삽니다. 이번 주에 아깝다고 다음 주에 두 배로 사면 기대값은 더 나빠질 뿐입니다.</li>
+    <li><b>번호 선택에 시간을 너무 쓰지 마세요.</b> 어떤 조합이든 확률은 같습니다. 고민하는 시간이 길어질수록 로또는 "오락"에서 "집착"으로 바뀝니다.</li>
+    <li><b>결과를 예측하려는 앱이나 정보를 믿지 마세요.</b> "1등 예상번호", "출현 빈도 분석"은 과거 데이터를 정리한 것일 뿐 다음 회차를 알려주지 않습니다. 6/45는 매 회차 독립적으로 추첨됩니다.</li>
+  </ol>
+
+  <h2>5. 그래서 이 앱은 무엇을 해주나요</h2>
+  <p>번호를 대신 골라주는 것이 아니라, <b>고르는 과정을 편하게</b> 만듭니다.</p>
+  <ul>
+    <li>1~5게임을 한 번에, 6개 번호를 색상 공으로 정리해서 보여줍니다.</li>
+    <li>꼭 넣고 싶은 번호(고정수)와 빼고 싶은 번호(제외수)를 번호판에서 눌러 지정할 수 있습니다.</li>
+    <li>홀짝·고저 균형 추천과 완전 랜덤 중에서 고를 수 있습니다.</li>
+    <li>내 번호로 <b>몇 회 만에 1등이 나오는지</b> 시뮬레이션해 봅니다. 숫자가 얼마나 큰지 직접 보면 과소비를 막는 데 도움이 됩니다.</li>
+    <li>기록은 기기에만 저장되고, 복사해서 종이에 적어 두기 좋습니다.</li>
+  </ul>
+
+  <a class="cta" href="index.html">🎱 번호 생성기 열기</a>
+
+  <footer>
+    이 글은 정보 제공을 목적으로 하며, 특정 번호의 당첨을 보장하지 않습니다. 복권 구매는 만 19세 이상만 가능합니다.<br>
+    도박으로 어려움을 겪고 있다면 한국도박문제예방치유원 <b>1336</b>에 상담하세요.<br>
+    <a href="privacy.html">개인정보처리방침</a> · <a href="index.html">앱으로 돌아가기</a>
+  </footer>
+</div>
+</body>
+</html>
