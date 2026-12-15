@@ -1,5 +1,5 @@
 /* 급여계산기 서비스워커 — 오프라인에서도 계산기가 열리도록 캐시합니다. */
-const CACHE = 'salarycalc-v1';
+const CACHE = 'salarycalc-v2';
 const ASSETS = [
   './',
   './index.html',

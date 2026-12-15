@@ -1,6 +1,6 @@
 /* 로또 6/45 번호 생성기 — 오프라인 캐시 서비스워커
    캐시 이름의 버전을 올리면 새 파일이 배포됩니다. */
-var CACHE_VERSION = 'lotto45-v1';
+var CACHE_VERSION = 'lotto45-v2';
 var ASSETS = [
   './',
   './index.html',

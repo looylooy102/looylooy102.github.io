@@ -1,4 +1,21 @@
+# 길동님 디지털 허브 — https://looylooy102.github.io/
+# 검색엔진과 AI 검색(생성형 검색) 크롤러 모두의 수집·요약·인용을 허용합니다.
+
 User-agent: *
+Allow: /
+
+# ── AI 검색 크롤러 (요약·인용 허용) ──
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-Web
+User-agent: anthropic-ai
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: CCBot
 Allow: /
 
 Sitemap: https://looylooy102.github.io/sitemap.xml
