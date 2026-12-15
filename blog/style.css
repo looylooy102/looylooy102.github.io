@@ -25,7 +25,7 @@
 }
 html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
 body{
-  margin:0;background:var(--bg);color:var(--ink);
+  margin:0;background:var(--bg);color:var(--ink);word-break:keep-all;overflow-wrap:break-word;
   font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","맑은 고딕","Noto Sans KR",Roboto,"Helvetica Neue",Arial,sans-serif;
   font-size:15px;line-height:1.55;letter-spacing:-.012em;-webkit-font-smoothing:antialiased;
   background-image:radial-gradient(1100px 460px at 50% -230px, rgba(37,99,235,.13), transparent 70%);
