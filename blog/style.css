@@ -122,6 +122,8 @@ img{max-width:100%;display:block}
 .tbl tbody tr:last-child td{border-bottom:0}
 .tbl tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--bg2) 45%,transparent)}
 .tbl td.hl{color:var(--blue);font-weight:800}
+/* 텍스트 중심 표는 왼쪽 정렬 */
+.tbl-text table th,.tbl-text table td{text-align:left}
 
 /* callouts */
 .note,.warn,.tip{margin:20px 0;padding:15px 16px;border-radius:16px;font-size:14px;line-height:1.7;color:var(--ink2)}
