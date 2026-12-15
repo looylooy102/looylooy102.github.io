@@ -140,6 +140,9 @@ img{max-width:100%;display:block}
   padding:11px 17px;border-radius:13px;box-shadow:0 8px 18px -10px rgba(37,99,235,.8);transition:transform .16s,background .16s}
 .btn:hover{background:var(--blue-d);transform:translateY(-1px)}
 .btn.ghost{background:var(--card);color:var(--blue);border:1px solid color-mix(in srgb,var(--blue) 32%,var(--line));box-shadow:none}
+/* 본문 링크 스타일이 버튼 색을 덮지 않도록 */
+.prose a.btn,.prose a.btn:hover{color:#fff;text-decoration:none}
+.prose a.btn.ghost,.prose a.btn.ghost:hover{color:var(--blue)}
 
 /* ad slots */
 .ad{margin:22px 0;border:1px dashed var(--line);border-radius:16px;background:var(--card);
