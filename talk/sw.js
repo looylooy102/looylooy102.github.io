@@ -1,6 +1,6 @@
 /* 톡피드 — 오프라인 캐시 서비스워커
-   캐시 이름의 버전을 올리면 새 파일이 배포됩니다. (v1: 2026-12-16 최초 배포) */
-var CACHE_VERSION = 'talkfeed-v1';
+   캐시 이름의 버전을 올리면 새 파일이 배포됩니다. (v2: 2026-12-16 프로필 신고 내역 가로 넘침 수정) */
+var CACHE_VERSION = 'talkfeed-v2';
 var ASSETS = [
   './',
   './index.html',
