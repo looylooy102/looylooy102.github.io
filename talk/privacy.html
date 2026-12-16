@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>개인정보 처리방침 | 톡피드</title>
+<meta name="description" content="톡피드 개인정보 처리방침. 수집 항목(닉네임·지역 수동 선택·작성 내용), 저장 위치(localStorage 또는 Supabase), 보유 기간, 파기, 이용자 권리, 국외 이전 안내.">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://looylooy102.github.io/talk/privacy.html">
+<meta name="theme-color" content="#4F46E5">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="icons/favicon-64.png" sizes="64x64" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+:root{--bg:#F4F5FA;--card:#fff;--ink:#101828;--ink2:#475467;--ink3:#8A94A6;--line:#E4E7F0;--brand:#4F46E5;--brand-soft:#EEF0FF}
+@media (prefers-color-scheme:dark){:root{--bg:#0B0F1A;--card:#151B29;--ink:#EEF2F8;--ink2:#A9B4C6;--ink3:#76839A;--line:#242E40;--brand:#8B92FF;--brand-soft:#1D2450}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","맑은 고딕","Noto Sans KR",Roboto,sans-serif;font-size:14.5px;line-height:1.65;letter-spacing:-.015em;-webkit-font-smoothing:antialiased}
+a{color:var(--brand)}
+.wrap{max-width:680px;margin:0 auto;padding:22px 18px 60px}
+.top{display:flex;align-items:center;gap:9px;margin-bottom:18px}
+.top img{width:32px;height:32px;border-radius:10px}
+.top b{font-size:16px;font-weight:800;letter-spacing:-.03em}
+.top a.back{margin-left:auto;font-size:12.5px;font-weight:700;text-decoration:none;background:var(--brand-soft);color:var(--brand);padding:7px 12px;border-radius:999px}
+h1{font-size:24px;font-weight:800;letter-spacing:-.04em;line-height:1.3}
+.date{font-size:12px;color:var(--ink3);margin-top:6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 17px;margin-top:12px}
+.card h2{font-size:16px;font-weight:800;letter-spacing:-.03em;margin:0 0 8px}
+.card p,.card li{font-size:13.6px;color:var(--ink2);letter-spacing:-.018em}
+.card ul,.card ol{margin:6px 0 0;padding-left:18px}
+.card li{margin:4px 0}
+.card b{color:var(--ink)}
+table{width:100%;border-collapse:collapse;margin-top:8px;font-size:12.8px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--ink2)}
+th{color:var(--ink);font-weight:800;white-space:nowrap}
+.note{background:var(--brand-soft);border:none}
+.note p{color:var(--ink)}
+footer{margin-top:24px;font-size:12px;color:var(--ink3);display:flex;flex-wrap:wrap;gap:12px}
+footer a{font-weight:700;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <img src="icons/icon-192.png" alt="">
+    <b>톡피드</b>
+    <a class="back" href="./">톡 피드로 가기</a>
+  </div>
+
+  <h1>톡피드 개인정보 처리방침</h1>
+  <p class="date">시행일 2026년 12월 16일 · 운영자 길동님 (GitHub <a href="https://github.com/looylooy102" target="_blank" rel="noopener noreferrer">@looylooy102</a>)</p>
+
+  <section class="card note">
+    <p>톡피드는 개인이 무료로 운영하는 공개 토크 피드입니다. <b>회원가입·로그인이 없고</b>, 이름·전화번호·이메일·주민등록번호·기기 위치(GPS)는 수집하지 않습니다. 이용자가 직접 입력한 <b>닉네임, 지역(시·도 선택), 글·댓글 내용</b>만 처리합니다.</p>
+  </section>
+
+  <section class="card">
+    <h2>1. 처리하는 정보의 항목과 목적</h2>
+    <table>
+      <tr><th>항목</th><th>목적</th><th>수집 방법</th></tr>
+      <tr><td>닉네임(2~12자)</td><td>글·댓글 작성자 표시, 본인 글 구분</td><td>이용자 직접 입력</td></tr>
+      <tr><td>지역(17개 시·도 중 선택)</td><td>동네별 글 필터와 표시</td><td>이용자 직접 선택 (GPS 미사용)</td></tr>
+      <tr><td>글·댓글 내용, 공감 수</td><td>공개 게시판 제공</td><td>이용자 직접 입력</td></tr>
+      <tr><td>공감 표시, 차단 닉네임 목록, 신고 내역(사유·접수번호·요약), 마지막 작성 시각</td><td>같은 기기에서 중복 방지·차단·신고 내역 확인</td><td>서비스 이용 과정에서 기기에 자동 저장</td></tr>
+    </table>
+    <p style="margin-top:8px">위 항목 외의 개인정보(실명, 전화번호, 이메일, 주민등록번호, 주소, 위치정보, 결제정보)는 수집하지 않습니다.</p>
+  </section>
+
+  <section class="card">
+    <h2>2. 저장 위치 — 체험 모드와 서버 연결 모드</h2>
+    <ul>
+      <li><b>현재(체험 모드):</b> 모든 데이터가 이용자 기기의 브라우저 저장소(localStorage: <code>talkfeed.local.v1</code>, <code>talkfeed.prefs.v1</code>)에만 저장됩니다. 운영자를 포함한 누구에게도 전송되지 않습니다.</li>
+      <li><b>Supabase 연결 후:</b> 운영자가 Supabase 무료 티어를 연결하면 닉네임·지역·글·댓글·공감 수가 Supabase 데이터베이스에 저장되어 모든 방문자에게 공개됩니다. 이 경우 아래 6항의 국외 이전 안내가 적용됩니다.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>3. 보유 기간과 파기</h2>
+    <ul>
+      <li>기기 저장 데이터: 이용자가 브라우저 데이터를 지우거나 톡피드 내 프로필의 <b>‘이 기기의 데이터 초기화’</b>를 누를 때까지 보유하고 즉시 파기합니다.</li>
+      <li>서버 저장 데이터(Supabase 연결 후): 공개 게시판 운영 기간 동안 보유합니다. 이용자가 삭제를 요청하면 게시글·댓글을 지체 없이 삭제합니다.</li>
+      <li>신고 내역: 운영자가 부적절한 콘텐츠를 처리하기 위해 필요한 기간 동안만 보관합니다.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>4. 제3자 제공 및 처리 위탁</h2>
+    <p>이용자의 개인정보를 제3자에게 판매하거나 제공하지 않습니다. 체험 모드에서는 외부로 전송되는 정보가 없습니다. Supabase 연결 시 호스팅·데이터베이스 서비스 제공자인 <b>Supabase Inc.</b>의 인프라를 이용하며, 그 밖의 처리 위탁은 없습니다.</p>
+  </section>
+
+  <section class="card">
+    <h2>5. 쿠키·광고·분석 도구</h2>
+    <p>톡피드는 현재 광고, 맞춤형 추적, 외부 분석 스크립트를 사용하지 않습니다. 기기 저장소는 필수 기능(프로필·공감 표시·차단·신고 내역·설치 배너 닫기)에만 사용합니다.</p>
+  </section>
+
+  <section class="card">
+    <h2>6. 개인정보의 국외 이전 (Supabase 연결 시)</h2>
+    <table>
+      <tr><th>이전받는 자</th><th>국가</th><th>항목</th><th>목적·보유기간</th></tr>
+      <tr><td>Supabase Inc.</td><td>미국 등 운영 리전 국가</td><td>닉네임, 지역, 글·댓글 내용, 공감 수</td><td>공개 게시판 제공 · 운영 기간 또는 삭제 요청 시까지</td></tr>
+    </table>
+    <p style="margin-top:8px">이전을 원하지 않으면 글·댓글을 작성하지 않거나(읽기만 하거나) 브라우저를 통해 접속을 중단할 수 있습니다. Supabase 연결 여부는 톡피드 상단의 저장 방식 안내에서 확인할 수 있습니다.</p>
+  </section>
+
+  <section class="card">
+    <h2>7. 이용자의 권리와 행사 방법</h2>
+    <ul>
+      <li>프로필 탭에서 닉네임·지역을 언제든 수정할 수 있습니다.</li>
+      <li>프로필 탭의 차단 목록에서 차단을 해제할 수 있고, ‘데이터 초기화’로 이 기기의 모든 톡피드 데이터를 지울 수 있습니다.</li>
+      <li>서버에 저장된 글·댓글의 삭제나 열람·정정을 원하면 <a href="https://github.com/looylooy102" target="_blank" rel="noopener noreferrer">GitHub @looylooy102</a>로 요청해 주세요. 본인 확인이 가능한 범위(작성 시각·닉네임·내용 등)를 알려 주시면 지체 없이 처리합니다.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>8. 안전성 확보 조치</h2>
+    <ul>
+      <li>사이트 전체 HTTPS(암호화 통신) 사용</li>
+      <li>필요 최소 정보만 수집(이름·연락처·위치 미수집)</li>
+      <li>서버 연결 시 행 수준 보안(RLS)으로 익명 키의 수정·삭제를 차단하고, 공감 수는 전용 함수로만 변경</li>
+      <li>금칙어 자동 필터, 신고·차단, 불법촬영물 즉시 가림 처리</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>9. 개인정보 보호책임자 및 문의</h2>
+    <ul>
+      <li>보호책임자: 운영자 길동님</li>
+      <li>연락처: <a href="https://github.com/looylooy102" target="_blank" rel="noopener noreferrer">GitHub @looylooy102</a></li>
+    </ul>
+    <p style="margin-top:8px">이용자는 개인정보 처리에 관한 문의·불만·권리 행사를 위 연락처로 할 수 있으며, 운영자는 지체 없이 답변합니다.</p>
+  </section>
+
+  <section class="card">
+    <h2>10. 처리방침의 변경</h2>
+    <p>법령이나 서비스 내용(예: Supabase 연결, 기능 추가)이 바뀌면 이 페이지에 변경 내용과 시행일을 게시합니다. 중요한 변경은 톡피드 공지로도 안내합니다.</p>
+  </section>
+
+  <footer>
+    <a href="./">← 톡피드</a>
+    <a href="./guide.html">이용 안내 · 커뮤니티 규칙</a>
+    <a href="../">길동님 디지털 허브</a>
+  </footer>
+</div>
+</body>
+</html>

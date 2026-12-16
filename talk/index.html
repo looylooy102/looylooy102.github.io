@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>톡피드 — 동네·주제별 공개 토크 피드 (무료 PWA)</title>
+<meta name="description" content="톡피드 — 동네와 주제(일상·고민·동네·취미·부업)로 짧은 글을 나누고 공감·댓글로 대화하는 무료 공개 토크 피드. 회원가입·본인인증·1:1 쪽지 없이 닉네임과 시·도(직접 선택)만으로 시작하고, 금칙어 자동 필터와 신고·차단, 홈 화면에 추가하는 PWA를 지원합니다.">
+<meta name="keywords" content="공개 토크 피드, 동네 커뮤니티, 지역 게시판, 무료 게시판, 익명 게시판, PWA, 웹앱, 톡피드, 길동님 디지털 허브">
+<meta name="robots" content="index,follow">
+<meta name="author" content="길동님">
+<link rel="canonical" href="https://looylooy102.github.io/talk/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="길동님 디지털 허브">
+<meta property="og:title" content="톡피드 — 동네·주제별 공개 토크 피드 (무료 PWA)">
+<meta property="og:description" content="닉네임과 지역(직접 선택)으로 동네·주제별 짧은 글을 나누고 공감·댓글로 대화하는 무료 공개 토크 피드. 금칙어 필터·신고·차단·PWA 설치까지.">
+<meta property="og:url" content="https://looylooy102.github.io/talk/">
+<meta property="og:image" content="https://looylooy102.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="톡피드 — 동네·주제별 공개 토크 피드">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="톡피드 — 동네·주제별 공개 토크 피드">
+<meta name="twitter:description" content="동네·주제별 짧은 글과 공감·댓글. 무료 공개 토크 피드, 홈 화면에 추가해 앱처럼.">
+<meta name="twitter:image" content="https://looylooy102.github.io/og-image.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+ {"@type":"WebApplication","@id":"https://looylooy102.github.io/talk/#app","name":"톡피드 — 동네·주제별 공개 토크 피드","alternateName":"톡피드","url":"https://looylooy102.github.io/talk/","description":"닉네임과 시·도(직접 선택)로 동네·주제별 짧은 글을 나누고 공감·댓글로 대화하는 무료 공개 토크 피드. 금칙어 자동 필터, 신고·차단, PWA 설치를 지원한다.","applicationCategory":"SocialNetworkingApplication","applicationSubCategory":"공개 게시판","operatingSystem":"Any (웹 브라우저)","browserRequirements":"JavaScript, Service Worker","inLanguage":"ko","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"featureList":["동네·주제별 공개 토크 피드","실시간 글쓰기와 댓글","공감(좋아요)","금칙어 자동 필터","신고·차단","시·도 수동 선택(GPS 미사용)","홈 화면 추가(PWA)","Supabase 무료 티어 연동 준비"],"isPartOf":{"@id":"https://looylooy102.github.io/#website"},"publisher":{"@type":"Person","name":"길동님","url":"https://looylooy102.github.io/"}},
+ {"@type":"FAQPage","@id":"https://looylooy102.github.io/talk/#faq","url":"https://looylooy102.github.io/talk/","inLanguage":"ko","isPartOf":{"@id":"https://looylooy102.github.io/#website"},"mainEntity":[
+  {"@type":"Question","name":"톡피드는 무료인가요?","acceptedAnswer":{"@type":"Answer","text":"네. 회원가입·결제·설치 없이 브라우저에서 바로 쓰는 무료 공개 토크 피드입니다."}},
+  {"@type":"Question","name":"회원가입이나 본인인증이 필요한가요?","acceptedAnswer":{"@type":"Answer","text":"아니요. 게시판·댓글 형식의 공개 피드라 닉네임과 지역(시·도 직접 선택)만 정하면 글과 댓글을 남길 수 있습니다. 1:1 쪽지 기능은 없습니다."}},
+  {"@type":"Question","name":"내 글이 다른 사람에게도 보이나요?","acceptedAnswer":{"@type":"Answer","text":"지금은 체험 모드라 글·댓글·공감이 이 기기의 저장소(localStorage)에만 저장됩니다. 운영자가 Supabase 무료 티어를 연결하면 모든 방문자가 같은 피드를 실시간으로 공유합니다."}},
+  {"@type":"Question","name":"위치(GPS) 정보를 사용하나요?","acceptedAnswer":{"@type":"Answer","text":"아니요. 지역은 17개 시·도 중에서 직접 고르며, 기기의 위치 정보를 요청하거나 서버로 보내지 않습니다."}},
+  {"@type":"Question","name":"부적절한 글은 어떻게 처리되나요?","acceptedAnswer":{"@type":"Answer","text":"욕설·성적 유인·금전 요구·외부 링크/연락처는 금칙어 필터로 등록 전에 차단합니다. 모든 글과 댓글은 신고하거나 작성자를 차단할 수 있고, 신고한 내용은 내 화면에서 즉시 가려지며 접수 번호가 저장됩니다."}}
+ ]},
+ {"@type":"BreadcrumbList","@id":"https://looylooy102.github.io/talk/#breadcrumb","itemListElement":[
+  {"@type":"ListItem","position":1,"name":"길동님 디지털 허브","item":"https://looylooy102.github.io/"},
+  {"@type":"ListItem","position":2,"name":"톡피드 — 공개 토크 피드","item":"https://looylooy102.github.io/talk/"}
+ ]}
+]}
+</script>
+<meta name="theme-color" content="#4F46E5">
+<meta name="color-scheme" content="light dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="톡피드">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-64.png" sizes="64x64" type="image/png">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="talk.css">
+</head>
+<body>
+
+<div class="app" id="app">
+
+  <header class="top">
+    <a class="brand" href="./" aria-label="톡피드 홈">
+      <span class="brand-ic" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="32" height="32">
+          <defs><linearGradient id="tbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8B5CF6"/><stop offset="1" stop-color="#2563EB"/></linearGradient></defs>
+          <rect width="32" height="32" rx="10" fill="url(#tbg)"/>
+          <rect x="6.5" y="8" width="19" height="13.5" rx="5" fill="#fff"/>
+          <path d="M10.5 19.5v4.6l4.8-4.1z" fill="#fff"/>
+          <circle cx="11.6" cy="14.8" r="1.5" fill="#4F46E5"/>
+          <circle cx="16" cy="14.8" r="1.5" fill="#4F46E5"/>
+          <circle cx="20.4" cy="14.8" r="1.5" fill="#4F46E5"/>
+        </svg>
+      </span>
+      <span class="brand-tx"><b>톡피드</b><span>동네·주제별 공개 토크</span></span>
+    </a>
+    <button type="button" id="installTop" class="top-install" data-action="install-app" hidden>앱 설치</button>
+  </header>
+
+  <main>
+
+    <!-- ══════════ 토크 피드 ══════════ -->
+    <section id="view-feed" class="view" aria-label="토크 피드">
+      <button type="button" class="mode-chip" id="modeChip" data-action="backend-info" aria-label="데이터 저장 방식 안내">
+        <span class="dot"></span><b>체험 모드</b><span>내 기기 저장 · 백엔드 연동 준비 완료</span>
+      </button>
+
+      <div class="filters">
+        <div class="chips" id="topicChips" role="tablist" aria-label="주제 필터"></div>
+        <div class="filter-row">
+          <select id="regionFilter" aria-label="지역 필터"></select>
+          <div class="seg" id="sortSeg" role="group" aria-label="정렬">
+            <button type="button" data-action="sort" data-sort="new" class="on" aria-pressed="true">최신</button>
+            <button type="button" data-action="sort" data-sort="hot" aria-pressed="false">인기</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="installBanner" class="install-banner" hidden>
+        <div class="ib-tx">
+          <b>홈 화면에 추가하면 앱처럼 열려요</b>
+          <span>주소창 없이 바로 열리고, 오프라인에서도 최근 화면을 보여줘요.</span>
+        </div>
+        <button type="button" class="btn primary sm" data-action="install-app">설치</button>
+        <button type="button" class="ib-x" data-action="dismiss-banner" aria-label="설치 안내 닫기">✕</button>
+      </div>
+
+      <div class="feed-meta" id="feedMeta">글을 불러오는 중…</div>
+      <div id="feedList" class="feed" aria-live="polite"></div>
+    </section>
+
+    <!-- ══════════ 글쓰기 ══════════ -->
+    <section id="view-write" class="view" hidden aria-labelledby="writeTitle">
+      <div class="view-head">
+        <h2 id="writeTitle">글쓰기</h2>
+        <p>공개 게시판이에요. 누구나 볼 수 있으니 서로 존중하는 말로 남겨 주세요.</p>
+      </div>
+      <form id="writeForm" class="card write-form" autocomplete="off" novalidate>
+        <label class="field-label" for="wNick">닉네임 <span>2~12자</span></label>
+        <input id="wNick" maxlength="12" placeholder="예: 동네산책러">
+
+        <label class="field-label" for="wRegion">지역 <span>직접 선택 · GPS 사용 안 함</span></label>
+        <select id="wRegion"></select>
+
+        <span class="field-label" id="wTopicLabel">주제 <span>하나 선택</span></span>
+        <div class="chips" id="wTopicChips" role="radiogroup" aria-labelledby="wTopicLabel"></div>
+
+        <label class="field-label" for="wText">내용 <span>2~500자</span></label>
+        <textarea id="wText" maxlength="500" rows="6" placeholder="동네 소식, 고민, 취미 이야기를 편하게 나눠 보세요."></textarea>
+        <div class="ta-foot">
+          <span class="hint">욕설·성적 유인·광고·외부 링크·연락처 교환은 자동으로 걸러져요.</span>
+          <span id="wCount">0 / 500</span>
+        </div>
+
+        <p class="form-err" id="wErr" role="alert" hidden></p>
+        <button type="submit" id="wSubmit" class="btn primary full">글 올리기</button>
+      </form>
+      <p class="write-note">글을 올리면 닉네임·지역·주제와 함께 공개 피드에 보여요. 불법촬영물·성착취물·음란물은 금지되며, 부적절한 글은 신고·차단할 수 있어요.</p>
+    </section>
+
+    <!-- ══════════ 내 프로필 ══════════ -->
+    <section id="view-me" class="view" hidden aria-label="내 프로필"></section>
+
+  </main>
+
+  <nav class="tabbar" aria-label="주요 메뉴">
+    <button type="button" class="tab on" data-action="tab" data-tab="feed" aria-current="page">
+      <span class="tab-ic" aria-hidden="true">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H9l-4.5 3v-4.6A7.5 7.5 0 0 1 12.5 4 7.5 7.5 0 0 1 20 11.5z"/></svg>
+      </span>
+      토크 피드
+    </button>
+    <button type="button" class="tab" data-action="tab" data-tab="write">
+      <span class="tab-ic" aria-hidden="true">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 7.5l3 3"/></svg>
+      </span>
+      글쓰기
+    </button>
+    <button type="button" class="tab" data-action="tab" data-tab="me">
+      <span class="tab-ic" aria-hidden="true">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/></svg>
+      </span>
+      내 프로필
+    </button>
+  </nav>
+</div>
+
+<div id="modalRoot" class="modal-root" hidden></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<noscript>
+  <div style="max-width:480px;margin:0 auto;padding:24px 18px;font-family:sans-serif">
+    <p>톡피드는 JavaScript를 켜야 글과 댓글을 불러올 수 있어요.</p>
+    <p style="margin-top:10px"><a href="./guide.html" style="text-decoration:underline">이용 안내 보기</a></p>
+  </div>
+</noscript>
+
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

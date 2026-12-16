@@ -1,0 +1,27 @@
+{
+  "id": "./",
+  "name": "톡피드 — 동네·주제별 공개 토크 피드",
+  "short_name": "톡피드",
+  "description": "동네와 주제(일상·고민·동네·취미·부업)로 짧은 글을 나누고 공감·댓글로 대화하는 무료 공개 토크 피드. 금칙어 자동 필터, 신고·차단, 홈 화면 추가(PWA)를 지원합니다.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#F4F5FA",
+  "theme_color": "#4F46E5",
+  "categories": ["social", "communication"],
+  "prefer_related_applications": false,
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon-1024.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "글쓰기", "short_name": "글쓰기", "url": "./index.html?tab=write", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "내 프로필", "short_name": "내 프로필", "url": "./index.html?tab=me", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ]
+}
