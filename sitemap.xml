@@ -8,9 +8,21 @@
   </url>
   <url>
     <loc>https://looylooy102.github.io/blog/</loc>
-    <lastmod>2026-12-17</lastmod>
+    <lastmod>2026-12-18</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://looylooy102.github.io/blog/posts/2026-winter-outdoor-gear-compare.html</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://looylooy102.github.io/blog/posts/2026-winter-room-heating-compare.html</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
   </url>
   <url>
     <loc>https://looylooy102.github.io/blog/posts/2027-tax-law-changes-7.html</loc>
