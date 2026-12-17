@@ -806,7 +806,7 @@ function render(){
   /* 결과 */
   $('#resBig').innerHTML = num(r.refundTotal) + '<span>원</span>';
   if (r.rate > 0) {
-    $('#resSub').innerHTML = '세액공제 <b>' + won(r.deduct) + '</b> · 공제율 <b>' + bandText(r) + '</b>';
+    $('#resSub').innerHTML = '세액공제 <b>' + won(r.refundTax) + '</b> · 공제율 <b>' + bandText(r) + '</b>';
   } else if (r.band === 'income') {
     $('#resSub').innerHTML = '총급여가 기준(<b>' + num(rules.high / 10000) + '만원</b>)을 넘어 공제 대상이 아니에요';
   } else if (r.band === 'sido') {
@@ -829,10 +829,9 @@ function render(){
   $('#rAnnual').textContent = won(r.annual);
   $('#rCapped').textContent = won(r.capped);
   $('#rRate').textContent = bandText(r);
-  $('#rDeduct').textContent = won(r.deduct);
-  $('#rLocal').textContent = won(r.localTax);
-  $('#rTotal').textContent = won(r.byDecided ? r.refundTotal : r.deduct + r.localTax);
-  if (r.byDecided) $('#rTotal').textContent = won(r.refundTotal);
+  $('#rDeduct').textContent = won(r.refundTax);
+  $('#rLocal').textContent = won(r.refundLocal);
+  $('#rTotal').textContent = won(r.refundTotal);
 
   /* 경고 */
   var warn = $('#warnBox');
@@ -884,7 +883,7 @@ function renderChecks(){
   var n = state.checks.filter(Boolean).length;
   var el = $('#chkCount');
   if (!el) return;
-  el.textContent = n + '개 확인 · 7개 중';
+  el.textContent = (n === 7) ? '7개 요건 모두 확인했어요' : ('7개 중 ' + n + '개 확인');
   el.className = 'chkcount' + (n < 7 ? ' warnstate' : '');
 }
 
@@ -950,11 +949,11 @@ function bind(){
       '총급여 ' + won(state.salary) + (state.sido ? ' / 종합소득금액 ' + won(state.sido) : ''),
       '월세 ' + won(state.rent) + ' × ' + r.months + '개월 = ' + won(r.annual),
       '공제 대상 월세 ' + won(r.capped) + ' (한도 ' + won(r.limit) + ')',
-      '공제율 ' + bandText(r) + ' → 세액공제 ' + won(r.deduct),
-      '지방소득세 포함 환급 ' + won(r.deduct + r.localTax),
+      '공제율 ' + bandText(r) + ' → 세액공제 ' + won(r.refundTax),
+      '지방소득세 포함 환급 ' + won(r.refundTotal),
       '출처: https://looylooy102.github.io/rent-refund/'
     ];
-    if (r.byDecided) lines.push('결정세액 ' + won(r.decided) + ' 한도 적용 → 환급 ' + won(r.refundTotal));
+    if (r.byDecided) lines.push('(결정세액 ' + won(r.decided) + ' 한도 적용)');
     copyText(lines.join('\n'));
   });
 }
