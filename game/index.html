@@ -848,9 +848,14 @@ footer{border-top:1px solid var(--line);margin-top:34px;padding:18px 16px 26px}
     ovScore.textContent = state.score;
     ovBest.textContent = state.best;
     newRec.hidden = !isNew;
-    ovNote.textContent = isNew
-      ? '새 최고 기록이에요! 이 기록은 이 기기에 저장됩니다.'
-      : (state.best - state.score) + '점 차이로 최고 기록을 넘지 못했어요.';
+    var gap = state.best - state.score;
+    if (isNew) {
+      ovNote.textContent = '새 최고 기록이에요! 이 기록은 이 기기에 저장됩니다.';
+    } else if (gap > 0) {
+      ovNote.textContent = gap + '점 차이로 최고 기록을 넘지 못했어요. 같은 과일을 크게 키워 보세요.';
+    } else {
+      ovNote.textContent = '같은 과일을 크게 키울수록 점수가 빠르게 올라가요.';
+    }
     overlay.hidden = false;
     if (ovTimer) clearTimeout(ovTimer);
     ovTimer = setTimeout(function () {
