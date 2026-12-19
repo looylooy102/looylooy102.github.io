@@ -193,10 +193,10 @@ button{font-family:inherit}
 .up-btn.shake{animation:shakeX .3s}
 @keyframes shakeX{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 .evos{display:flex;gap:5px}
-.evo{flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 1px;border-radius:11px;background:rgba(13,20,38,.7);border:1px solid var(--line);opacity:.42;filter:grayscale(1);min-width:0}
-.evo.on{opacity:1;filter:none;border-color:rgba(255,209,102,.5);background:rgba(255,209,102,.08)}
-.evo i{font-style:normal;font-size:16px;font-weight:900;font-family:var(--serif);color:var(--gold);line-height:1.1}
-.evo span{font-size:8.5px;font-weight:800;color:var(--ink2);letter-spacing:-.05em;white-space:nowrap}
+.evoc{flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 1px;border-radius:11px;background:rgba(13,20,38,.7);border:1px solid var(--line);opacity:.42;filter:grayscale(1);min-width:0}
+.evoc.on{opacity:1;filter:none;border-color:rgba(255,209,102,.5);background:rgba(255,209,102,.08)}
+.evoc i{font-style:normal;font-size:16px;font-weight:900;font-family:var(--serif);color:var(--gold);line-height:1.1}
+.evoc span{font-size:8.5px;font-weight:800;color:var(--ink2);letter-spacing:-.05em;white-space:nowrap}
 .start-btn{display:block;width:100%;margin-top:12px;padding:14px 12px;border-radius:17px;border:none;cursor:pointer;font-size:17px;font-weight:900;letter-spacing:-.02em;color:#1b1204;
   background:linear-gradient(135deg,#ffe6a0,#ffb02e 45%,#ff8a3d);box-shadow:0 10px 30px -10px rgba(255,160,40,.8),inset 0 1px 0 rgba(255,255,255,.6);transition:transform .12s}
 .start-btn:active{transform:scale(.98)}
@@ -490,7 +490,7 @@ footer{border-top:1px solid var(--line);margin-top:34px;padding:18px 16px 26px}
         <tr><td>46초~</td><td>마교 자객</td><td>지그재그로 빠르게 파고드는 보랏빛 암살자.</td></tr>
         <tr><td>92초~</td><td>혈교 궁수</td><td>멀리서 혈탄을 쏘는 원거리 적. 호신강기로 탄막을 지우세요.</td></tr>
         <tr><td>74초~ (반복)</td><td>흑풍대장 (엘리트)</td><td>돌진 예고선이 뜨는 중갑 강적. 은화·회복단을 크게 떨굽니다.</td></tr>
-        <tr><td>1:00</td><td>혈귀대장 (중간 보스)</td><td>혈탄 10발 부채꼴 · 돌진 · 강시 소환. 체력 1,200(시간 비례 증가).</td></tr>
+        <tr><td>1:00</td><td>혈귀대장 (중간 보스)</td><td>혈탄 10발 부채꼴 · 돌진 · 강시 소환. 체력 1,500(시간 비례 증가).</td></tr>
         <tr><td>3:00</td><td>혈마교주 (최종 보스)</td><td>3단계 격노. 회전 혈탄 나선 · 탄막 고리 · 돌진 · 소환. 쓰러뜨리면 토벌 완료!</td></tr>
       </tbody>
     </table>
@@ -756,7 +756,7 @@ footer{border-top:1px solid var(--line);margin-top:34px;padding:18px 16px 26px}
     assassin: { name: '마교 자객', r: 12, hp: 16, spd: 106, dmg: 11, xp: 3, coin: 0.36, coinMax: 3 },
     archer: { name: '혈교 궁수', r: 13, hp: 22, spd: 46, dmg: 10, xp: 4, coin: 0.50, coinMax: 4, ranged: true },
     elite: { name: '흑풍대장', r: 27, hp: 230, spd: 54, dmg: 22, xp: 22, coin: 1, coinMax: 4, elite: true },
-    boss1: { name: '혈귀대장', r: 46, hp: 1200, spd: 54, dmg: 26, xp: 120, coin: 1, coinMax: 7, boss: true },
+    boss1: { name: '혈귀대장', r: 46, hp: 1500, spd: 54, dmg: 26, xp: 120, coin: 1, coinMax: 7, boss: true },
     boss2: { name: '혈마교주', r: 58, hp: 6200, spd: 58, dmg: 30, xp: 300, coin: 1, coinMax: 9, boss: true }
   };
 
@@ -1816,7 +1816,7 @@ footer{border-top:1px solid var(--line);margin-top:34px;padding:18px 16px 26px}
   // ---------- 스폰 ----------
   function spawnPos() {
     var p = G.p;
-    var d = Math.max(view.vw, view.vh) * 0.56 + 50;
+    var d = Math.max(view.vw / 2, view.vh / 2) + 70;
     for (var k = 0; k < 10; k++) {
       var a = rand(0, TAU);
       var x = clamp(p.x + Math.cos(a) * d, 40, WORLD_W - 40);
@@ -1873,7 +1873,7 @@ footer{border-top:1px solid var(--line);margin-top:34px;padding:18px 16px 26px}
   function spawnWaveRing(t) {
     var p = G.p;
     var center = rand(0, TAU);
-    var d = Math.max(view.vw, view.vh) * 0.6 + 40;
+    var d = Math.max(view.vw / 2, view.vh / 2) + 80;
     var types = ['jiangshi'];
     if (t >= 20) types.push('blade');
     if (t >= 46) types.push('assassin');
@@ -2117,7 +2117,7 @@ footer{border-top:1px solid var(--line);margin-top:34px;padding:18px 16px 26px}
     view.dpr = Math.min(window.devicePixelRatio || 1, 2);
     cv.width = Math.round(view.w * view.dpr);
     cv.height = Math.round(view.h * view.dpr);
-    view.scale = clamp(Math.min(view.w / 440, view.h / 760), 0.55, 1.9);
+    view.scale = clamp(Math.max(Math.min(view.w / 440, view.h / 760), Math.min(view.w / 1200, view.h / 560)), 0.55, 1.9);
     view.vw = view.w / view.scale;
     view.vh = view.h / view.scale;
     buildVignette();
@@ -3155,7 +3155,7 @@ footer{border-top:1px solid var(--line);margin-top:34px;padding:18px 16px 26px}
     for (i = 0; i < SKILL_ORDER.length; i++) {
       var d = SKILL_DEFS[SKILL_ORDER[i]];
       var el = document.createElement('div');
-      el.className = 'evo'; el.setAttribute('data-id', d.id);
+      el.className = 'evoc'; el.setAttribute('data-id', d.id);
       el.innerHTML = '<i>' + d.evoHanja + '</i><span>' + d.evoName + '</span>';
       evoWrap.appendChild(el);
     }
@@ -3442,6 +3442,7 @@ footer{border-top:1px solid var(--line);margin-top:34px;padding:18px 16px 26px}
       return {
         mode: G.mode, t: Math.round(G.t * 100) / 100, level: G.level, xp: G.xp, xpNeed: G.xpNeed,
         hp: G.p ? Math.round(G.p.hp) : null, maxHp: G.p ? Math.round(G.p.maxHp) : null,
+        px: G.p ? Math.round(G.p.x) : null, py: G.p ? Math.round(G.p.y) : null, dashCd: G.p ? Math.round(G.p.dashCd * 100) / 100 : null, invT: G.p ? Math.round(G.p.invT * 100) / 100 : null,
         kills: G.kills, silver: G.silver, inner: G.inner,
         enemies: G.enemies.length, pickups: G.pickups.length, proj: G.proj.length, eBullets: G.eBullets.length,
         skills: G.skills.map(function (s) { return { id: s.id, lv: s.lv, evo: s.evo }; }),

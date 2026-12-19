@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>wuxia mobile harness</title>
+<style>html,body{margin:0;background:#111;color:#fff;font-family:sans-serif} #wrap{position:absolute;left:0;top:0;width:390px;height:844px;overflow:hidden;outline:2px solid #0f0} iframe{width:390px;height:844px;border:0;display:block} #log{position:absolute;left:404px;top:0;width:900px;font-size:12px;white-space:pre-wrap}</style>
+</head><body>
+<div id="wrap"><iframe id="fr" src="./"></iframe></div>
+<pre id="log">loading...</pre>
+<script>
+var q = new URLSearchParams(location.search); var S = parseInt(q.get('s')||'1',10);
+var logEl = document.getElementById('log'); var errs = [];
+function log(o){ logEl.textContent = JSON.stringify(o, null, 1); window.__report = o; }
+var fr = document.getElementById('fr');
+fr.addEventListener('load', function(){
+  var w = fr.contentWindow, d = fr.contentDocument;
+  w.addEventListener('error', function(e){ errs.push(String(e.message||e)); });
+  var api = w.WuxiaSurvivor;
+  if (!api) { log({error:'no api', errs:errs}); return; }
+  function st(){ var s = api.state(); return {mode:s.mode, t:s.t, lvl:s.level, hp:s.hp, maxHp:s.maxHp, kills:s.kills, enemies:s.enemies, silver:s.silver, skills:s.skills, boss:s.boss, px:s.px, py:s.py, view:s.view, result:s.result && {victory:s.result.victory, time:s.result.time}, errs:errs}; }
+  function ptr(type, x, y, id){ var stg = d.getElementById('stage'); var ev = new w.PointerEvent(type, {pointerId:id||11, pointerType:'touch', isPrimary:true, clientX:x, clientY:y, bubbles:true, cancelable:true, button:0, buttons:1}); stg.dispatchEvent(ev); }
+  setTimeout(function(){
+    try {
+      if (S === 1) { log({step:1, state: st(), menuHidden: d.getElementById('menuOverlay').hidden, schools: d.getElementById('schools').children.length, ups: d.getElementById('ups').children.length}); return; }
+      api.start(S === 4 ? 'dangmun' : (S === 5 ? 'sorim' : 'hwasan'));
+      api.god(1);
+      ptr('pointerdown', 150, 520, 11);
+      ptr('pointermove', 196, 490, 11);
+      if (S === 2) {
+        setTimeout(function(){ var a = st(); log({step:2, state:a, joyMoved: (a.px !== 1300 || a.py !== 1300)}); }, 2400);
+        return;
+      }
+      ptr('pointerup', 196, 490, 11);
+      if (S === 3) { api.step(5); api.addXp(14); log({step:3, state: st(), choices: api.choices(), cards: d.getElementById('cards').children.length}); return; }
+      if (S === 4) { api.grant('guardAura', 5); api.step(4); api.addXp(20); log({step:4, state: st(), choices: api.choices()}); return; }
+      if (S === 5) { api.step(3); api.setTime(59.7); api.step(1.5); log({step:5, state: st()}); return; }
+      if (S === 6) { api.step(4); api.hurt(9999); log({step:6, state: st()}); return; }
+      if (S === 7) { api.grant('fireBlast', 5, true); api.grant('guardAura', 5, true); api.spawn('blade', 5); api.spawn('jiangshi', 6); api.spawn('elite', 1); api.step(0.5); log({step:7, state: st()}); return; }
+    } catch(e) { errs.push('HARNESS '+e); log({step:S, error:String(e), errs:errs}); }
+  }, 700);
+});
+</script>
+</body></html>
