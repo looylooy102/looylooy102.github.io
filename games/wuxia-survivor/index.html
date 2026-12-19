@@ -84,7 +84,8 @@ button{font-family:inherit}
 
 /* ---------- stage ---------- */
 .stage{position:relative;width:100%;height:calc(100vh - 52px);min-height:430px;overflow:hidden;background:#05070d;
-  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:contain}
+  touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.stage.playing{touch-action:none}
 @supports (height:100svh){.stage{height:calc(100svh - 52px)}}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}
 
@@ -3361,13 +3362,17 @@ footer{border-top:1px solid var(--line);margin-top:34px;padding:18px 16px 26px}
   });
   document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
   document.addEventListener('touchmove', function (e) {
-    if (e.target && e.target.closest && e.target.closest('#stage')) {
+    if (G.mode === 'playing' && e.target && e.target.closest && e.target.closest('#stage')) {
       if (e.cancelable) e.preventDefault();
     }
+  }, { passive: false });
+  stageEl.addEventListener('wheel', function (e) {
+    if (G.mode === 'playing' && e.cancelable) e.preventDefault();
   }, { passive: false });
 
   // ---------- 메인 루프 ----------
   var lastFrameDt = 1 / 60;
+  var stagePlayCls = false;
   function loop() {
     requestAnimationFrame(loop);
     var now = nowMs();
@@ -3376,6 +3381,11 @@ footer{border-top:1px solid var(--line);margin-top:34px;padding:18px 16px 26px}
     if (!(dt > 0)) dt = 0;
     if (dt > 0.05) dt = 0.05;
     lastFrameDt = dt;
+    var wantPlay = (G.mode === 'playing');
+    if (wantPlay !== stagePlayCls) {
+      stagePlayCls = wantPlay;
+      if (stageEl.classList) { if (wantPlay) stageEl.classList.add('playing'); else stageEl.classList.remove('playing'); }
+    }
     if (G.mode === 'playing') {
       acc += dt;
       var guard = 0;
