@@ -35,7 +35,8 @@ fr.addEventListener('load', function(){
       if (S === 3) { api.step(5); api.addXp(14); log({step:3, state: st(), choices: api.choices(), cards: d.getElementById('cards').children.length}); return; }
       if (S === 4) { api.grant('guardAura', 5); api.step(4); api.addXp(20); log({step:4, state: st(), choices: api.choices()}); return; }
       if (S === 5) { api.step(3); api.setTime(59.7); api.step(1.5); log({step:5, state: st()}); return; }
-      if (S === 6) { api.step(4); api.hurt(9999); log({step:6, state: st()}); return; }
+      if (S === 6) { api.step(4); api.god(0); api.hurt(9999); log({step:6, state: st()}); return; }
+      if (S === 8) { api.step(5); api.setTime(179.4); api.step(1.6); api.killBoss(0); api.step(1); var g = 0; while (api.state().mode === 'levelup' && g < 20) { api.choose(0); g++; api.step(0.3); } api.step(2); log({step:8, state: st()}); return; }
       if (S === 7) { api.grant('fireBlast', 5, true); api.grant('guardAura', 5, true); api.spawn('blade', 5); api.spawn('jiangshi', 6); api.spawn('elite', 1); api.step(0.5); log({step:7, state: st()}); return; }
     } catch(e) { errs.push('HARNESS '+e); log({step:S, error:String(e), errs:errs}); }
   }, 700);
