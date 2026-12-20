@@ -610,6 +610,25 @@ function stageScale(n) {
 const TYPE_MULT = { normal: { hp: 1, atk: 1, def: 1 }, elite: { hp: 2.3, atk: 1.35, def: 1.25 }, boss: { hp: 3.2, atk: 1.5, def: 1.4 } };
 const TYPE_NAMES = { normal: '일반', elite: '엘리트', boss: '보스' };
 
+/* ---------- 난이도 상향 패치 (2026-12-21 길동님 지시: "게임중 몹이 너무 약해" → "훨씬 피통을 키우자" → "10배" + "방어력도 올리고") ----------
+   기존 맵(32스테이지)·스케일 곡선은 그대로 두고, 모든 적(일반·엘리트·보스·천마탑) 생성 시 아래 배율을 적용한다.
+   - HP  ×10  : 1-1부터도 한 방 컷 없이 치고받고, 엘리트·보스는 실드 브레이크·궁합·필살기 총동원 장기전
+   - ATK ×1.5 : 아군이 첫 턴에 원킬 당하지 않고 버티며 치고받을 수 있는 선
+   - DEF ×3.5 : 장비 강화·무공 레벨·브레이크로 뚫는 체감 (dealDamage 최소 피해 15% 보장 → 0·1뎀으로 막히지 않음)
+   - 실드   : 엘리트 5칸(17스테이지 이후 6칸) · 보스 8칸
+   기존 저장 데이터(localStorage)에도 즉시 적용되도록 buildEnemies() 공식 안에서 곱한다. */
+const ENEMY_HP_MULT = 10;
+const ENEMY_ATK_MULT = 1.5;
+const ENEMY_DEF_MULT = 3.5;
+const SHIELD_PIPS = { elite: 5, eliteHard: 6, boss: 8 };
+function shieldMaxForStage(stage) {
+  if (!stage) return 0;
+  const hard = !!stage.towerFloor || stage.cum >= 17;
+  if (stage.type === 'boss') return SHIELD_PIPS.boss;
+  if (stage.type === 'elite') return hard ? SHIELD_PIPS.eliteHard : SHIELD_PIPS.elite;
+  return 0;
+}
+
 function recPowerFor(n, type) {
   const base = n <= 16 ? 380 + 85 * n : 3000 + 420 * (n - 16);
   const m = type === 'elite' ? 1.3 : type === 'boss' ? 1.6 : 1;

@@ -120,15 +120,16 @@ function buildEnemies(stage) {
     const Tp = ENEMIES[key];
     const tk = Tp.boss ? 'boss' : Tp.elite ? 'elite' : 'normal';
     const tm = TYPE_MULT[tk];
-    let hp = Tp.hp * scale.hp * tm.hp;
-    let atk = Tp.atk * scale.atk * tm.atk;
-    let def = Tp.def * scale.def * tm.def;
+    // 난이도 상향 패치: HP ×10 · ATK ×1.5 · DEF ×3.5 (PvP 덱은 별도 buildPvpEnemies 라 영향 없음)
+    let hp = Tp.hp * scale.hp * tm.hp * ENEMY_HP_MULT;
+    let atk = Tp.atk * scale.atk * tm.atk * ENEMY_ATK_MULT;
+    let def = Tp.def * scale.def * tm.def * ENEMY_DEF_MULT;
     if (stage.gimmick) {
       if (stage.gimmick.id === 'flame') atk *= 1.15;
       if (stage.gimmick.id === 'shield') def *= 1.30;
     }
     if (!isTower && failAssistActive(stage.id) && state.assistOn) hp *= 0.95; // 3패 실패 보정: 적 체력 -5%
-    const shieldMax = tk === 'elite' ? (hard ? 4 : 3) : tk === 'boss' ? 5 : 0;
+    const shieldMax = tk === 'elite' ? (hard ? SHIELD_PIPS.eliteHard : SHIELD_PIPS.elite) : tk === 'boss' ? SHIELD_PIPS.boss : 0;
     return {
       kind: 'e', idx: i, key, name: Tp.name, glyph: Tp.glyph, color: Tp.color, art: Tp.art || '',
       isBoss: tk === 'boss', isElite: tk === 'elite', isNormal: tk === 'normal',
