@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0a12">
+<title>혈맹의 검 : 크로니클 — Bloodline Chronicle</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+
+  <!-- ===================== HUD ===================== -->
+  <div id="hud" class="hidden">
+    <div id="hud-top-left">
+      <div class="portrait"><canvas id="portrait-canvas" width="128" height="128"></canvas></div>
+      <div class="status">
+        <div class="name-row"><span id="hud-name">모험가</span><span id="hud-class">기사</span><span id="hud-lv">Lv.1</span></div>
+        <div class="bar hpbar"><div id="hud-hp-fill" class="fill"></div><span id="hud-hp-text" class="bar-text">240 / 240</span></div>
+        <div class="bar expbar"><div id="hud-exp-fill" class="fill"></div><span id="hud-exp-text" class="bar-text">EXP 0%</span></div>
+      </div>
+    </div>
+
+    <div id="hud-top-right">
+      <div class="gold-pill"><span class="coin"></span><span id="hud-gold">0</span><small>아데나</small></div>
+      <div id="minimap-wrap"><canvas id="minimap" width="240" height="240"></canvas><div id="hud-map-name">여명의 성채</div></div>
+    </div>
+    <div id="hud-menu">
+      <button class="hud-btn" id="btn-map">지도</button>
+      <button class="hud-btn" id="btn-bag">가방</button>
+      <button class="hud-btn" id="btn-enhance">강화</button>
+      <button class="hud-btn" id="btn-gacha">변신</button>
+      <button class="hud-btn" id="btn-settings">설정</button>
+    </div>
+
+    <div id="boss-bar" class="hidden">
+      <div class="boss-name"><span id="boss-name">해골 대군주</span><small id="boss-lv">Lv.20</small></div>
+      <div class="bar boss-hpbar"><div id="boss-hp-fill" class="fill"></div><span id="boss-hp-text" class="bar-text"></span></div>
+    </div>
+
+    <div id="loot-feed"></div>
+    <div id="zone-banner" class="hidden"><div class="zb-title"></div><div class="zb-sub"></div></div>
+    <div id="hud-badges">
+      <div id="auto-badge" class="hidden">AUTO 사냥 중</div>
+      <div id="card-badge" class="hidden"></div>
+    </div>
+    <div id="save-indicator">자동 저장됨</div>
+
+    <div id="joystick">
+      <div id="joy-base"><div id="joy-knob"></div></div>
+    </div>
+
+    <div id="bottom-right">
+      <button id="btn-potion" class="circ-btn">
+        <span class="icon potion-icon"></span>
+        <span class="label">회복제</span>
+        <span id="potion-count" class="count">0</span>
+        <small id="potion-threshold">자동 50%</small>
+      </button>
+      <button id="btn-auto" class="circ-btn auto"><span class="auto-txt">AUTO</span></button>
+      <div id="skill-btns">
+        <button id="btn-skill1" class="circ-btn skill"><span class="sname">스킬1</span><span class="cd"></span></button>
+        <button id="btn-skill2" class="circ-btn skill"><span class="sname">스킬2</span><span class="cd"></span></button>
+      </div>
+    </div>
+
+    <div id="interact-hint" class="hidden"></div>
+  </div>
+
+  <!-- ===================== TITLE SCREEN ===================== -->
+  <div id="screen-title" class="screen">
+    <div class="embers" aria-hidden="true"></div>
+    <div class="title-inner">
+      <div class="title-crest"><canvas id="crest-canvas" width="220" height="220"></canvas></div>
+      <h1 class="game-title">혈맹의 검</h1>
+      <div class="game-sub">BLOODLINE CHRONICLE</div>
+      <p class="title-tag">어둠이 삼킨 대륙, 검과 마법이 다시 깨어난다.</p>
+      <div class="title-btns">
+        <button id="btn-continue" class="btn primary hidden">이어하기</button>
+        <button id="btn-newgame" class="btn primary">새 게임 시작</button>
+      </div>
+      <div class="title-foot">v0.1.0 PROTOTYPE · 100% 오리지널 그래픽 · 오프라인 실행 · 무료</div>
+    </div>
+  </div>
+
+  <!-- ===================== CLASS SELECT ===================== -->
+  <div id="screen-class" class="screen hidden">
+    <div class="class-inner">
+      <h2 class="screen-title">모험가의 길을 선택하라</h2>
+      <p class="screen-sub">각 직업은 고유한 전투 방식과 스킬을 지닙니다.</p>
+      <div id="class-cards"></div>
+      <div class="class-name-row">
+        <label for="input-name">캐릭터 이름</label>
+        <input id="input-name" type="text" maxlength="10" placeholder="모험가" autocomplete="off">
+      </div>
+      <div class="class-btns">
+        <button id="btn-class-back" class="btn ghost">뒤로</button>
+        <button id="btn-class-start" class="btn primary">모험 시작</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== PANELS ===================== -->
+  <div id="panel-backdrop" class="hidden"></div>
+  <div id="panel-shop" class="panel hidden"><div class="panel-head"><h3>잡화상인 로웬</h3><button class="panel-close">✕</button></div><div class="panel-body" id="shop-body"></div></div>
+  <div id="panel-scroll" class="panel hidden"><div class="panel-head"><h3>주문서 상인 세라</h3><button class="panel-close">✕</button></div><div class="panel-body" id="scroll-body"></div></div>
+  <div id="panel-blacksmith" class="panel hidden"><div class="panel-head"><h3>대장장이 그루크</h3><button class="panel-close">✕</button></div><div class="panel-body" id="blacksmith-body"></div></div>
+  <div id="panel-inventory" class="panel hidden"><div class="panel-head"><h3>가방 · 장비</h3><button class="panel-close">✕</button></div><div class="panel-body" id="inventory-body"></div></div>
+  <div id="panel-enhance" class="panel hidden"><div class="panel-head"><h3>장비 강화</h3><button class="panel-close">✕</button></div><div class="panel-body" id="enhance-body"></div></div>
+  <div id="panel-gacha" class="panel hidden"><div class="panel-head"><h3>변신 카드 뽑기</h3><button class="panel-close">✕</button></div><div class="panel-body" id="gacha-body"></div></div>
+  <div id="panel-map" class="panel hidden"><div class="panel-head"><h3>세계 지도</h3><button class="panel-close">✕</button></div><div class="panel-body" id="map-body"></div></div>
+  <div id="panel-settings" class="panel hidden"><div class="panel-head"><h3>설정</h3><button class="panel-close">✕</button></div><div class="panel-body" id="settings-body"></div></div>
+  <div id="panel-npc" class="panel hidden"><div class="panel-head"><h3 id="npc-title">NPC</h3><button class="panel-close">✕</button></div><div class="panel-body" id="npc-body"></div></div>
+
+  <!-- ===================== FX OVERLAY (enhance result / gacha reveal) ===================== -->
+  <div id="fx-overlay" class="hidden">
+    <div id="fx-content"></div>
+  </div>
+
+  <!-- ===================== DEATH ===================== -->
+  <div id="screen-death" class="screen hidden">
+    <div class="death-inner">
+      <h2>쓰러졌습니다…</h2>
+      <p id="death-msg">혼이 마을의 여명 제단으로 돌아갑니다.</p>
+      <button id="btn-revive" class="btn primary">마을에서 부활</button>
+    </div>
+  </div>
+
+  <div id="toast-root"></div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

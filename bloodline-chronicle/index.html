@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>혈맹의 검 : 크로니클 — Bloodline Chronicle v0.1.0</title>
+<meta name="description" content="리니지풍 쿼터뷰 실시간 필드 RPG 『혈맹의 검 : 크로니클』 안드로이드 APK 프로토타입 — 100% 오리지널 그래픽·사운드, 오프라인 실행, 무료.">
+<style>
+  :root { --gold:#e6b85c; --gold2:#9c7430; --ink:#08070f; --parch:#f1e7d0; --panel:#14112a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--ink); color: var(--parch); font-family: 'Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo','Malgun Gothic', system-ui, sans-serif; }
+  a { color: var(--gold); }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 18px 60px; }
+  header.hero { position: relative; text-align: center; padding: 46px 14px 30px; background:
+    radial-gradient(ellipse at 50% 0%, #241c46 0%, #0d0a1c 55%, #05050b 100%); overflow: hidden; }
+  header.hero::after { content:''; position:absolute; inset:0; pointer-events:none; background:
+    radial-gradient(2px 2px at 12% 82%, rgba(255,180,80,.9), transparent 60%),
+    radial-gradient(1.5px 1.5px at 28% 92%, rgba(255,120,40,.8), transparent 60%),
+    radial-gradient(2px 2px at 67% 88%, rgba(255,200,110,.9), transparent 60%),
+    radial-gradient(1.5px 1.5px at 82% 76%, rgba(255,140,60,.85), transparent 60%),
+    radial-gradient(1px 1px at 45% 70%, rgba(255,190,100,.8), transparent 60%);
+    animation: em 5s ease-in-out infinite alternate; opacity:.8; }
+  @keyframes em { from { transform: translateY(8px); } to { transform: translateY(-10px); } }
+  .crest { width: 96px; height: 96px; margin: 0 auto 4px; filter: drop-shadow(0 0 16px rgba(230,184,92,.55)); position: relative; z-index:1; }
+  h1 { position: relative; z-index:1; margin: 0; font-family: 'Noto Serif KR','Nanum Myeongjo','Batang', Georgia, serif; font-size: clamp(38px, 9vw, 64px); letter-spacing: 6px; font-weight: 900;
+       background: linear-gradient(180deg,#fff3cf 0%,#e6b85c 45%,#8e5f1f 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 3px 0 #2a1a06); }
+  .sub { position: relative; z-index:1; letter-spacing: 6px; color: #cbb27a; font-size: clamp(11px,2.4vw,14px); margin-top: 4px; font-family: Georgia, serif; }
+  .tag { position: relative; z-index:1; color: #c7b79a; font-size: 14px; margin: 16px 0 22px; }
+  .cta { position: relative; z-index:1; display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+  .btn { display: inline-block; text-decoration: none; font-weight: 800; letter-spacing: 1px; border-radius: 10px; padding: 14px 24px; font-size: 15px; border: 1px solid var(--gold2); color: #f5e6c6;
+         background: linear-gradient(180deg,#3a2f52,#1a1528); box-shadow: 0 6px 18px rgba(0,0,0,.5); transition: transform .1s, filter .15s; }
+  .btn:hover { filter: brightness(1.12); transform: translateY(-1px); }
+  .btn.primary { background: linear-gradient(180deg,#f0c56c,#b47f26 55%,#7a5114); color: #21140a; border-color: #ffe3a3; box-shadow: 0 6px 22px rgba(230,170,60,.38); }
+  .btn small { display:block; font-weight: 500; font-size: 11px; opacity: .8; letter-spacing: 0; margin-top: 2px; }
+  .meta { position: relative; z-index:1; color: #8d84a3; font-size: 12px; margin-top: 16px; }
+  .note { margin: 18px auto 0; max-width: 760px; font-size: 12px; color: #a99c82; background: rgba(230,184,92,.07); border: 1px solid rgba(230,184,92,.25); border-radius: 10px; padding: 10px 14px; line-height: 1.6; }
+  h2 { font-family: 'Noto Serif KR', Georgia, serif; letter-spacing: 2px; color: #ffe6ad; font-size: 24px; margin: 34px 0 14px; border-left: 4px solid var(--gold2); padding-left: 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+  .card { background: linear-gradient(180deg, rgba(34,28,56,.9), rgba(14,12,26,.95)); border: 1px solid #3a3158; border-radius: 12px; padding: 14px 16px; }
+  .card b { color: #ffe08a; display: block; margin-bottom: 5px; font-size: 14px; }
+  .card span { color: #bfb49f; font-size: 12.5px; line-height: 1.6; }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .gallery a { display: block; border-radius: 10px; overflow: hidden; border: 1px solid #3a3158; background: #0a0912; }
+  .gallery img { width: 100%; display: block; transition: transform .2s; }
+  .gallery a:hover img { transform: scale(1.04); }
+  .gallery figcaption { font-size: 11px; color: #a99c82; padding: 5px 8px; }
+  pre { background: #0c0a18; border: 1px solid #2f2947; border-radius: 10px; padding: 12px 14px; overflow-x: auto; font-size: 12px; color: #cbbfe6; }
+  footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid #262040; color: #7d7391; font-size: 12px; line-height: 1.7; text-align: center; }
+  .steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .steps li { counter-increment: s; background: rgba(0,0,0,.3); border: 1px solid #332c48; border-radius: 10px; padding: 10px 12px 10px 44px; position: relative; font-size: 13px; color: #cfc4ad; }
+  .steps li::before { content: counter(s); position: absolute; left: 12px; top: 10px; width: 22px; height: 22px; border-radius: 50%; background: linear-gradient(180deg,#f0c56c,#8a5f1c); color: #21140a; font-weight: 900; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="crest">
+    <svg viewBox="0 0 120 120" width="96" height="96" aria-hidden="true">
+      <defs><radialGradient id="g" cx="50%" cy="40%" r="60%"><stop offset="0%" stop-color="#ffb347" stop-opacity=".55"/><stop offset="100%" stop-color="#ff8a1e" stop-opacity="0"/></radialGradient></defs>
+      <circle cx="60" cy="60" r="58" fill="url(#g)"/>
+      <path d="M60 16 L100 32 L96 70 C93 92 77 105 60 112 C43 105 27 92 24 70 L20 32 Z" fill="#1c1830" stroke="#e6b85c" stroke-width="4"/>
+      <path d="M55 72 L55 44 L60 30 L65 44 L65 72 Z" fill="#eef2f8"/>
+      <rect x="44" y="71" width="32" height="6" fill="#e6b85c"/>
+      <rect x="56.5" y="77" width="7" height="20" fill="#7a4f1c"/>
+      <circle cx="60" cy="101" r="5" fill="#e6b85c"/>
+      <path d="M44 26 L40 10 L51 17 L60 6 L69 17 L80 10 L76 26 Z" fill="#e6b85c"/>
+    </svg>
+  </div>
+  <h1>혈맹의 검</h1>
+  <div class="sub">BLOODLINE CHRONICLE · v0.1.0 PROTOTYPE</div>
+  <p class="tag">어둠이 삼킨 대륙, 검과 마법이 다시 깨어난다.<br>100% 오리지널 쿼터뷰(2.5D) 실시간 필드 RPG</p>
+  <div class="cta">
+    <a class="btn primary" href="https://github.com/looylooy102/looylooy102.github.io/releases/download/v0.1.0/BloodlineChronicle-v0.1.0-debug.apk">⬇ 안드로이드 APK 다운로드<small>v0.1.0 · 0.9MB · Android 8.0 이상 · 오프라인 실행</small></a>
+    <a class="btn" href="app/src/main/assets/www/index.html">▶ 웹에서 바로 플레이<small>설치 없이 브라우저에서 체험</small></a>
+  </div>
+  <div class="meta">패키지 com.bloodline.chronicle · 권한 0개(인터넷 권한 없음) · 서버 수집 없음 · 무료</div>
+  <div class="note">
+    📱 <b>설치 방법</b> — APK 다운로드 후 파일을 탭 → "출처를 알 수 없는 앱 설치 허용"을 한 번 켜고 설치합니다. 실행하면 바로 플레이.
+    뒤로가기는 패널 닫기, 한 번 더 누르면 종료(2초).
+  </div>
+</header>
+
+<div class="wrap">
+  <h2>1차 프로토타입 핵심 기능</h2>
+  <div class="grid">
+    <div class="card"><b>⚔️ 직업 3종</b><span>기사(근접 강타·철벽) · 요정(원거리 활·관통 사격) · 마법사(화염 폭발·자가 치유). 직업마다 완전히 다른 손맛.</span></div>
+    <div class="card"><b>🏰 마을 ↔ 사냥터 3곳</b><span>안전 마을 「여명의 성채」(HP 자동 회복, NPC 4명) ↔ 초보 들판 · 고블린 폐허 · 해골 던전 + 필드 보스 2종.</span></div>
+    <div class="card"><b>🕹️ 조이스틱 + 탭 이동 + AUTO</b><span>가상 조이스틱, 탭 이동/타겟팅, AUTO 자동사냥(탐색·이동·스킬·자석 루팅), HP% 임계치 회복제 자동 복용.</span></div>
+    <div class="card"><b>🔥 장비 강화 +0 ~ +10</b><span>일반 주문서는 +6까지 안전, <b style="display:inline">+7부터 실패 시 장비 증발(파괴)</b>. 축복받은 주문서 +1~+3, +7 이상 도전 실패 시 장비 보존.</span></div>
+    <div class="card"><b>💰 드랍 & 루팅</b><span>아데나·회복제·주문서·장비가 바닥에 떨어지고 자석/터치로 획득. 대미지·치명타 플로팅 텍스트, 크리티컬 화면 흔들림.</span></div>
+    <div class="card"><b>✨ 변신 카드 뽑기</b><span>3,000/27,000 아데나, 8종 카드(일반~전설). 변신 시 외형·오라가 바뀌고 공격속도·이동속도가 실제로 빨라짐(전설 공속 +35%·이동 +25%).</span></div>
+    <div class="card"><b>💾 즉시 자동 저장</b><span>localStorage 저장 + pagehide/visibilitychange/앱 onPause 즉시 저장. 껐다 켜면 이어하기.</span></div>
+    <div class="card"><b>🎵 100% 오리지널</b><span>Canvas 절차 그래픽 + Web Audio 절차 효과음·BGM. 원작 명칭·이미지·도트·사운드 일절 미사용.</span></div>
+  </div>
+
+  <h2>스크린샷</h2>
+  <div class="gallery">
+    <figure style="margin:0"><a href="screenshots/01_title.jpg"><img src="screenshots/01_title.jpg" alt="타이틀" loading="lazy"></a><figcaption>타이틀</figcaption></figure>
+    <figure style="margin:0"><a href="screenshots/02_class_select.jpg"><img src="screenshots/02_class_select.jpg" alt="직업 선택" loading="lazy"></a><figcaption>직업 3종 선택</figcaption></figure>
+    <figure style="margin:0"><a href="screenshots/03_town_plaza.jpg"><img src="screenshots/03_town_plaza.jpg" alt="마을" loading="lazy"></a><figcaption>안전 마을 여명의 성채</figcaption></figure>
+    <figure style="margin:0"><a href="screenshots/04_field1_auto_battle.jpg"><img src="screenshots/04_field1_auto_battle.jpg" alt="자동사냥" loading="lazy"></a><figcaption>초보 들판 AUTO 사냥</figcaption></figure>
+    <figure style="margin:0"><a href="screenshots/05_enhance_panel.jpg"><img src="screenshots/05_enhance_panel.jpg" alt="강화 패널" loading="lazy"></a><figcaption>강화 패널 (+6 → +7 경고)</figcaption></figure>
+    <figure style="margin:0"><a href="screenshots/06_enhance_destroyed.jpg"><img src="screenshots/06_enhance_destroyed.jpg" alt="장비 파괴" loading="lazy"></a><figcaption>+7 실패 → 장비 파괴</figcaption></figure>
+    <figure style="margin:0"><a href="screenshots/07_enhance_success.jpg"><img src="screenshots/07_enhance_success.jpg" alt="축복 성공" loading="lazy"></a><figcaption>축복 주문서 +2 → +8</figcaption></figure>
+    <figure style="margin:0"><a href="screenshots/08_gacha_legend.jpg"><img src="screenshots/08_gacha_legend.jpg" alt="전설 카드" loading="lazy"></a><figcaption>변신 카드 뽑기 — 전설</figcaption></figure>
+    <figure style="margin:0"><a href="screenshots/09_gacha_panel.jpg"><img src="screenshots/09_gacha_panel.jpg" alt="변신 패널" loading="lazy"></a><figcaption>변신 카드 보관함</figcaption></figure>
+    <figure style="margin:0"><a href="screenshots/10_transformed_world.jpg"><img src="screenshots/10_transformed_world.jpg" alt="변신 오라" loading="lazy"></a><figcaption>변신 — 외형·오라 변화</figcaption></figure>
+    <figure style="margin:0"><a href="screenshots/11_dungeon_boss.jpg"><img src="screenshots/11_dungeon_boss.jpg" alt="보스" loading="lazy"></a><figcaption>해골 던전 — 해골 대군주</figcaption></figure>
+    <figure style="margin:0"><a href="screenshots/12_ruins_goblin.jpg"><img src="screenshots/12_ruins_goblin.jpg" alt="고블린 폐허" loading="lazy"></a><figcaption>고블린 폐허 전투</figcaption></figure>
+    <figure style="margin:0"><a href="screenshots/13_mage_combat.jpg"><img src="screenshots/13_mage_combat.jpg" alt="마법사" loading="lazy"></a><figcaption>마법사 — 원소 마법</figcaption></figure>
+    <figure style="margin:0"><a href="screenshots/14_elf_combat.jpg"><img src="screenshots/14_elf_combat.jpg" alt="요정" loading="lazy"></a><figcaption>요정 — 원거리 활</figcaption></figure>
+    <figure style="margin:0"><a href="screenshots/15_landscape.jpg"><img src="screenshots/15_landscape.jpg" alt="가로 모드" loading="lazy"></a><figcaption>가로 모드</figcaption></figure>
+  </div>
+
+  <h2>APK 설치 & 빌드</h2>
+  <ol class="steps">
+    <li>위 <b>APK 다운로드</b> 버튼으로 <code>BloodlineChronicle-v0.1.0-debug.apk</code> 저장</li>
+    <li>폰 파일 앱에서 APK 탭 → "출처를 알 수 없는 앱 설치 허용" 1회 허용 → 설치</li>
+    <li>앱 목록의 <b>혈맹의 검 : 크로니클</b> 아이콘 실행 — 게임 에셋이 전부 내장되어 오프라인에서도 바로 실행됩니다.</li>
+  </ol>
+  <pre># GitHub Actions 자동 빌드 (리포지토리 main 브랜치)
+# bloodline-chronicle/ci/build-bloodline-apk.yml → .github/workflows/build-bloodline-apk.yml 로 등록 후
+# Actions → "Build Bloodline Chronicle APK" → Run workflow
+# 산출물: Release v0.1.0 → BloodlineChronicle-v0.1.0-debug.apk
+
+# 로컬 빌드 (JDK 17 + Android SDK 34 + Gradle 8.7)
+cd bloodline-chronicle && gradle --no-daemon assembleDebug</pre>
+
+  <footer>
+    © 2026 혈맹의 검 : 크로니클 (Bloodline Chronicle) v0.1.0 프로토타입 ·
+    <a href="https://github.com/looylooy102/looylooy102.github.io/tree/main/bloodline-chronicle">소스 코드</a> ·
+    <a href="https://github.com/looylooy102/looylooy102.github.io/releases/tag/v0.1.0">릴리스 노트</a><br>
+    원작 게임의 고유 명사·이미지·도트·사운드는 일절 사용하지 않은 100% 오리지널 팬 메이드 프로토타입입니다. 서버 수집 없음 · 무료.
+  </footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- glow -->
+    <path
+        android:fillColor="#33E6B85C"
+        android:pathData="M54,54m-36,0a36,36 0,1,1 72,0a36,36 0,1,1 -72,0" />
+
+    <!-- shield body -->
+    <path
+        android:fillColor="#1C1830"
+        android:strokeColor="#E6B85C"
+        android:strokeWidth="2.4"
+        android:pathData="M54,28 L75,36.5 L73.2,58 C71.5,71 62.5,79 54,83 C45.5,79 36.5,71 34.8,58 L33,36.5 Z" />
+
+    <!-- inner shield line -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#66E6B85C"
+        android:strokeWidth="1"
+        android:pathData="M54,31.5 L72,39 L70.5,57.5 C69,68.5 61.5,75.5 54,79.2 C46.5,75.5 39,68.5 37.5,57.5 L36,39 Z" />
+
+    <!-- sword blade -->
+    <path
+        android:fillColor="#EEF2F8"
+        android:pathData="M51.5,57 L51.5,42 L54,34.5 L56.5,42 L56.5,57 Z" />
+
+    <!-- sword highlight -->
+    <path
+        android:fillColor="#99FFFFFF"
+        android:pathData="M52.6,56 L52.6,42 L54,38 L54,56 Z" />
+
+    <!-- crossguard -->
+    <path
+        android:fillColor="#E6B85C"
+        android:pathData="M44.5,56 h19 v3.6 h-19 z" />
+
+    <!-- grip -->
+    <path
+        android:fillColor="#7A4F1C"
+        android:pathData="M52.2,59.6 h3.6 v10 h-3.6 z" />
+
+    <!-- pommel -->
+    <path
+        android:fillColor="#E6B85C"
+        android:pathData="M54,73 m-2.8,0 a2.8,2.8 0 1,0 5.6,0 a2.8,2.8 0 1,0 -5.6,0" />
+
+    <!-- crown -->
+    <path
+        android:fillColor="#E6B85C"
+        android:pathData="M45,33 L43,24.5 L49,28.6 L54,22.5 L59,28.6 L65,24.5 L63,33 Z" />
+
+    <!-- embers -->
+    <path
+        android:fillColor="#FF9A2E"
+        android:pathData="M40,50 L44.5,42 L43.5,50 Z M68,50 L63.5,42 L64.5,50 Z" />
+</vector>

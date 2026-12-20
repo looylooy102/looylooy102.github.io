@@ -1,0 +1,352 @@
+{
+  "passed": 69,
+  "total": 69,
+  "failed": [],
+  "results": [
+    {
+      "name": "T1.01 타이틀 화면 표시",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "T1.02 저장 없음 → 이어하기 버튼 숨김",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "T1.03 직업 선택 화면 진입",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "T1.04 직업 3종(기사·요정·마법사) 카드",
+      "pass": true,
+      "detail": "['warrior', 'elf', 'mage']"
+    },
+    {
+      "name": "T1.05 직업 카드 선택 동작",
+      "pass": true,
+      "detail": "['elf']"
+    },
+    {
+      "name": "T1.06 게임 시작(기사·길동·여명의 성채)",
+      "pass": true,
+      "detail": "{'screen': 'game', 'map': 'town', 'cls': 'warrior', 'name': '길동', 'w': {'id': 'sword_0', 'enh': 0}, 'a': {'id': 'armor_0', 'enh': 0}}"
+    },
+    {
+      "name": "T1.07 HUD 표시 & 이름 반영",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "T2.01 안전 마을 HP 자동 회복",
+      "pass": true,
+      "detail": "96 → 237.00000000000045"
+    },
+    {
+      "name": "T2.02 세계 지도 패널 열림",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "T2.03 지도에 4개 지역 표시",
+      "pass": true,
+      "detail": "['여명의 성채 (현재 위치)', '초보 들판', '고블린 폐허', '해골 던전']"
+    },
+    {
+      "name": "T2.04 레벨 잠금(고블린 폐허 Lv.5 · 해골 던전 Lv.10 잠김, 초보 들판 열림)",
+      "pass": true,
+      "detail": "{'f2': True, 'f3': True, 'f1': False}"
+    },
+    {
+      "name": "T2.05 잡화상인 NPC 탭 → 상점 열림",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "T2.06 잡화상인 회복제 구매(아데나 -120, 수량 +1)",
+      "pass": true,
+      "detail": "{'gold': 180, 'pot': 5, 'txt': '보유: 180 아데나'}"
+    },
+    {
+      "name": "T2.07 주문서 상인 NPC 탭 → 주문서 상점 열림",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "T2.08 무기 강화 주문서 구매(아데나 -700, 수량 +1)",
+      "pass": true,
+      "detail": "{'gold': 2480, 'sw': 3}"
+    },
+    {
+      "name": "T2.09 대장장이 NPC 탭 → 강화 패널",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "T2.10 변신술사 NPC 탭 → 뽑기 패널",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "T3.01 탭 이동(지면 탭 → 이동)",
+      "pass": true,
+      "detail": "{'x': 12.5, 'y': 16.5} → {'x': 14.390314999999994, 'y': 16.5}"
+    },
+    {
+      "name": "T3.02 가상 조이스틱 드래그 → 입력·이동·해제",
+      "pass": true,
+      "detail": "{'x': 14.390314999999994, 'y': 16.5} → {'x': 14.390314999999994, 'y': 13.462197580645157, 'active': False} moved=3.04"
+    },
+    {
+      "name": "T4.01 지도 패널로 초보 들판 이동",
+      "pass": true,
+      "detail": "{'map': 'field1', 'banner': '초보 들판', 'panel': None}"
+    },
+    {
+      "name": "T4.02 AUTO 버튼 → 자동사냥 ON + 배지 표시",
+      "pass": true,
+      "detail": "{'auto': True, 'on': True, 'badge': True}"
+    },
+    {
+      "name": "T4.03 AUTO 자동사냥으로 몹 처치",
+      "pass": true,
+      "detail": "1"
+    },
+    {
+      "name": "T4.04 대미지 플로팅 텍스트 발생",
+      "pass": true,
+      "detail": "{'floatingTexts': 4, 'crits': 1, 'lastEnhance': None, 'enhanceHistory': [], 'hits': 1, 'kills': 1, 'pickups': 1, 'gachaPulls': 0, 'skillCasts': 1}"
+    },
+    {
+      "name": "T4.05 몹 처치 드랍 생성 & 루팅(아데나 획득)",
+      "pass": true,
+      "detail": "{'gold': 2514, 'pickups': 1, 'drops': 0, 'loot': 1}"
+    },
+    {
+      "name": "T4.06 크리티컬 피해 발생 (치명타 확률 판정)",
+      "pass": true,
+      "detail": "{'crits': 1, 'test': 1}"
+    },
+    {
+      "name": "T5.01 설정 패널 열림",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "T5.02 회복제 자동 사용 임계치 70% 설정",
+      "pass": true,
+      "detail": "{'th': 70, 'label': '자동 70%'}"
+    },
+    {
+      "name": "T5.00 AUTO 버튼 재클릭 → 자동사냥 OFF",
+      "pass": true,
+      "detail": "False"
+    },
+    {
+      "name": "T5.03 HP 임계치 이하 → 회복제 자동 복용",
+      "pass": true,
+      "detail": "target=133 max=296 → hp=253 pot 8→7"
+    },
+    {
+      "name": "T5.04 회복제 버튼 수동 복용",
+      "pass": true,
+      "detail": "104 → 224"
+    },
+    {
+      "name": "T6.00 마을 귀환 (자동사냥 자동 해제)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "T6.01 강화 패널 열림(무기 선택 상태)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "T6.02 일반 주문서 +0→+6 안전 강화 6회 연속 성공(파괴 없음)",
+      "pass": true,
+      "detail": "{'id': 'sword_0', 'enh': 6}"
+    },
+    {
+      "name": "T6.03 +6에서 +7 도전 실패 시 파괴 경고 표시",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "T6.04 +6→+7 실패 시 장비 파괴(증발) 판정",
+      "pass": true,
+      "detail": "{'ok': True, 'slot': 'weapon', 'scrollType': 'normal', 'scrollId': 'scroll_w', 'from': 6, 'to': 6, 'itemId': 'sword_0', 'itemName': '낡은 철검', 'destroyed': True, 'success': False, 'at': 1797783875621, 'roll': 0.99, 'rate': 0.5, 'fallback': '낡은 철검 +0', 'toItemId': 'sword_0', 'toName': '낡은 철검 +0'}"
+    },
+    {
+      "name": "T6.05 파괴 후 기초 무기로 대체(+0 낡은 철검)",
+      "pass": true,
+      "detail": "{'id': 'sword_0', 'enh': 0}"
+    },
+    {
+      "name": "T6.06 파괴 연출 오버레이 표시",
+      "pass": true,
+      "detail": "✹ 장비 파괴! 낡은 철검 +6 강화에 실패하여 장비가 증발했습니다… 대장장이가 낡은 장비를 쥐어주었습니다:"
+    },
+    {
+      "name": "T6.07 축복받은 주문서 +1~+3 강화(roll 0.95 → +3)",
+      "pass": true,
+      "detail": "{'ok': True, 'slot': 'weapon', 'scrollType': 'blessed', 'scrollId': 'scroll_b', 'from': 0, 'to': 3, 'itemId': 'sword_0', 'itemName': '낡은 철검', 'destroyed': False, 'success': True, 'at': 1797783876500, 'amountRoll': 0.95, 'amount': 3, 'capped': False, 'toItemId': 'sword_0', 'toName': '낡은 철검 +3'}"
+    },
+    {
+      "name": "T6.08 +6 이상 축복 주문서 실패 → 장비 보존",
+      "pass": true,
+      "detail": "{'last': {'ok': True, 'slot': 'weapon', 'scrollType': 'blessed', 'scrollId': 'scroll_b', 'from': 6, 'to': 6, 'itemId': 'sword_0', 'itemName': '낡은 철검', 'destroyed': False, 'success': False, 'at': 1797783876942, 'successRoll': 0.99, 'preserved': True, 'consumedOnly': True, 'toItemId': 'sword_0', 'toName': '낡은 철검 +6'}, 'weapon': {'id': 'sword_0', 'enh': 6}}"
+    },
+    {
+      "name": "T6.09 +6 축복 성공 → +8 각성 (+2, roll 0.70)",
+      "pass": true,
+      "detail": "{'ok': True, 'slot': 'weapon', 'scrollType': 'blessed', 'scrollId': 'scroll_b', 'from': 6, 'to': 8, 'itemId': 'sword_0', 'itemName': '낡은 철검', 'destroyed': False, 'success': True, 'at': 1797783877367, 'successRoll': 0.1, 'amountRoll': 0.7, 'amount': 2, 'capped': False, 'toItemId': 'sword_0', 'toName': '낡은 철검 +8'}"
+    },
+    {
+      "name": "T6.10 +8 각성 보너스 적용(무기 공격력 6+16+5=27)",
+      "pass": true,
+      "detail": "27"
+    },
+    {
+      "name": "T6.11 강화 기록 저장",
+      "pass": true,
+      "detail": "10"
+    },
+    {
+      "name": "T6.12 가방 패널에 새 장비 표시",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "T6.13 가방 장비 교체(장착 → +8 무기 복귀)",
+      "pass": true,
+      "detail": "[{'id': 'sword_1', 'enh': 2}, {'id': 'sword_0', 'enh': 8}]"
+    },
+    {
+      "name": "T7.01 변신 카드 뽑기 패널 열림",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "T7.02 1회 뽑기: 아데나 -3,000 · 카드 획득",
+      "pass": true,
+      "detail": "{'gold': [102514, 99514], 'pulls': 1, 'cards': 1}"
+    },
+    {
+      "name": "T7.03 뽑기 결과 연출 표시",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "T7.04 전설 등급 카드(고룡 혈족) 뽑기 판정",
+      "pass": true,
+      "detail": "{'db': 900, 'pulls': 2}"
+    },
+    {
+      "name": "T7.05 변신 활성화(고룡 혈족) + HUD 배지",
+      "pass": true,
+      "detail": "{'active': 'dragonblood', 'badge': True, 'badgeTxt': '변신: 고룡 혈족  15:00'}"
+    },
+    {
+      "name": "T7.06 변신으로 공격속도 +35% 실제 반영",
+      "pass": true,
+      "detail": "0.95 → 0.7037037037037036"
+    },
+    {
+      "name": "T7.07 변신으로 이동속도 +25%·공격력 +18% 반영",
+      "pass": true,
+      "detail": "3.15 → 3.9375 / atk 52.2 → 61.596000000000004"
+    },
+    {
+      "name": "T7.08 변신 해제/재변신 토글",
+      "pass": true,
+      "detail": "[None, 'dragonblood']"
+    },
+    {
+      "name": "T7.09 11회 뽑기: 아데나 -27,000 · 카드 11장",
+      "pass": true,
+      "detail": "{'gold': 69514, 'pulls': 13, 'n': 11}"
+    },
+    {
+      "name": "T8.01 localStorage 자동 저장 데이터 존재",
+      "pass": true,
+      "detail": "{'name': '길동', 'weapon': {'id': 'sword_0', 'enh': 8}}"
+    },
+    {
+      "name": "T8.02 pagehide 시 즉시 저장",
+      "pass": true,
+      "detail": "[69514, 69521]"
+    },
+    {
+      "name": "T8.03 visibilitychange/beforeunload 저장 핸들러 등록",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "T8.04 새로고침 후 '이어하기' 버튼 표시",
+      "pass": true,
+      "detail": "이어하기 (Lv.3 기사)"
+    },
+    {
+      "name": "T8.05 이어하기로 골드·장비·변신·카드 복원",
+      "pass": true,
+      "detail": "{'screen': 'game', 'gold': 69524, 'w': {'id': 'sword_0', 'enh': 8}, 'active': 'dragonblood', 'name': '길동', 'map': 'town', 'db': 898.1666999999978}"
+    },
+    {
+      "name": "T9.01 해골 던전 입장 + 필드 보스 HP바 표시",
+      "pass": true,
+      "detail": "{'bar': True, 'name': '해골 대군주', 'shown': True, 'id': 'skeleton_lord', 'lv': 20, 'map': 'field3'}"
+    },
+    {
+      "name": "T9.02 보스 처치 → 보스 드랍 다수 생성",
+      "pass": true,
+      "detail": "{'bossKills': 1, 'drops': 27, 'bar': False}"
+    },
+    {
+      "name": "T9.03 고블린 폐허 전투(고블린 3종 스폰·교전)",
+      "pass": true,
+      "detail": "{'map': 'field2', 'kills': 33, 'monsters': 17, 'skillCasts': 2, 'pickups': 11}"
+    },
+    {
+      "name": "T10.01 사망 화면 표시",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "T10.02 마을 부활(HP 50%, 사망 해제)",
+      "pass": true,
+      "detail": "{'map': 'town', 'hp': 749.8647999999996, 'max': 800, 'dead': False, 'screen': False}"
+    },
+    {
+      "name": "T10.03 가로 모드 레이아웃 전환",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "T11.01 마법사: 화염 폭발 자동 시전·명중",
+      "pass": true,
+      "detail": "{'cls': 'mage', 'casts': 1, 'hits': 2, 'proj': 1}"
+    },
+    {
+      "name": "T11.02 마법사: 저체력 시 자가 치유 발동",
+      "pass": true,
+      "detail": "35 → 84 (heal cd 10.82)"
+    },
+    {
+      "name": "T11.03 요정: 원거리 활 연사·관통 사격",
+      "pass": true,
+      "detail": "{'cls': 'elf', 'hits': 5, 'kills': 1, 'casts': 2, 'proj': 1}"
+    },
+    {
+      "name": "T11.04 요정: AUTO로 처치·스킬 시전 지속",
+      "pass": true,
+      "detail": "{'kills': 2, 'pickups': 4, 'casts': 2}"
+    },
+    {
+      "name": "T12.01 전체 세션 JS 에러 0건",
+      "pass": true,
+      "detail": "[]"
+    }
+  ]
+}
