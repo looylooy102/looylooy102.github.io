@@ -95,8 +95,9 @@ function defaultState() {
     gachaPity: { char: 0, weapon: 0, armor: 0, acc: 0, beast: 0 },
     seen: { chars: {}, items: {}, beasts: {} },
     daily: { date: todayKey(), eliteUsed: 0, bossUsed: 0, yt: [], revives: 0, offline2x: 0, mercenaryUsed: 0, rankClaimed: false, pvpUsed: 0, ultFirstShown: false },
-    settings: { bgm: true, sfx: true, videoMode: 'on', speed: 1, auto: false },
-    rankName: RANK_DEFAULT_NAME, pvpPoints: 0, pvpStats: { wins: 0, losses: 0 }, rankRewards: {}, userId: 'local-player',
+    settings: { bgm: true, sfx: true, videoMode: 'on', speed: 1, auto: false, autoNext: false, bgmVol: 0.26 },
+    rankName: RANK_DEFAULT_NAME, pvpPoints: 0, pvpStats: { wins: 0, losses: 0 }, rankRewards: {}, userId: '',
+    nickname: '', protagonist: 'brother', master: false, storySeen: {}, breakBoost: 0, breakQuest: { counts: {} },
     codexClaimed: [],
     usedCoupons: [],
     beastShards: {},
@@ -150,16 +151,25 @@ function loadState() {
     for (const k in d.stats) if (s.stats[k] == null) s.stats[k] = d.stats[k];
     if (s.formation == null || !FORMATIONS[s.formation]) s.formation = 'balanced';
     if (!['on', 'smart', 'off'].includes(s.settings.videoMode)) s.settings.videoMode = 'on';
+    if (s.settings.autoNext == null) s.settings.autoNext = false;
+    if (s.settings.bgmVol == null) s.settings.bgmVol = 0.26;
+    if (s.nickname == null) s.nickname = '';
+    if (s.userId == null || s.userId === 'local-player') s.userId = '';
+    if (s.protagonist !== 'sister' && s.protagonist !== 'brother') s.protagonist = 'brother';
+    if (s.master == null) s.master = false;
+    if (s.storySeen == null) s.storySeen = {};
+    if (s.breakBoost == null) s.breakBoost = 0;
+    if (s.breakQuest == null) s.breakQuest = { counts: {} };
+    if (s.breakQuest.counts == null) s.breakQuest.counts = {};
+    if (!s.nickname && s.rankName && s.rankName !== RANK_DEFAULT_NAME) { s.nickname = s.rankName; }
+    if (!s.userId) s.userId = makeUserId();
+    if (s.master) { s.protagonist = s.protagonist || 'brother'; }
     return s;
   } catch (e) { return null; }
 }
 function saveState() {
   if (!state) return;
-  if (_saveTimer) return;
-  _saveTimer = setTimeout(() => {
-    _saveTimer = null;
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* 저장 공간 부족 등 무시 */ }
-  }, 120);
+  saveNow();
 }
 function saveNow() {
   if (!state) return;
@@ -189,25 +199,50 @@ function toast(msg, type) {
 }
 
 /* ---------------- 오디오 (BGM 3트랙 + Web Audio 효과음) ---------------- */
+/* ---------------- 오디오 (부드러운 BGM 루프 + 은은한 Web Audio 효과음) ----------------
+   · BGM 기본 볼륨 0.26 (이전 0.42 → 대폭 은은하게), 트랙도 -22 LUFS로 리마스터
+   · 사운드는 [둘 다 켜기 / 음악만 끄기 / 타격음만 끄기 / 둘 다 끄기] 4모드로 완전 분리  */
+const BGM_DEFAULT_VOL = 0.26;
+const SOUND_MODES = [
+  { id: 'both', label: '둘 다 켜기', short: '전체 ON', bgm: true, sfx: true, icon: '🔊' },
+  { id: 'music_off', label: '음악만 끄기 (타격음만)', short: '타격음만', bgm: false, sfx: true, icon: '🥁' },
+  { id: 'sfx_off', label: '타격음만 끄기 (음악만)', short: '음악만', bgm: true, sfx: false, icon: '🎵' },
+  { id: 'none', label: '둘 다 끄기', short: '전체 끔', bgm: false, sfx: false, icon: '🔇' }
+];
+function soundModeId() {
+  const bgm = !state || state.settings.bgm !== false, sfx = !state || state.settings.sfx !== false;
+  if (bgm && sfx) return 'both';
+  if (!bgm && sfx) return 'music_off';
+  if (bgm && !sfx) return 'sfx_off';
+  return 'none';
+}
+function soundModeInfo() { return SOUND_MODES.find(m => m.id === soundModeId()) || SOUND_MODES[0]; }
+function applySoundMode(id) {
+  const m = SOUND_MODES.find(x => x.id === id); if (!m || !state) return;
+  state.settings.bgm = m.bgm; state.settings.sfx = m.sfx;
+  if (m.bgm) AudioSys.resumeCurrent(); else AudioSys.stopAll();
+  if (m.sfx) { AudioSys.unlock(); AudioSys.sfx('click'); }
+  saveState(); renderTopbar();
+  if (typeof UI !== 'undefined' && UI.tab === 'shop' && UI.shopSub === 'settings' && typeof render === 'function') render();
+}
 const AudioSys = {
-  ctx: null, tracks: {}, cur: null, curName: '',
+  ctx: null, tracks: {}, cur: null, curName: '', _fade: null,
   init() {
-    if (this.ctx) return;
+    if (this.ctx) { this.applyVol(); return; }
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (AC) this.ctx = new AC();
     } catch (e) { }
-    const mk = (src) => {
-      const a = new Audio(src ? src : '');
-      a.loop = true; a.preload = 'auto'; a.volume = 0.42;
-      return a;
-    };
+    const mk = (src) => { const a = new Audio(); a.src = src; a.loop = true; a.preload = 'auto'; a.volume = BGM_DEFAULT_VOL; return a; };
     this.tracks = {
       main: mk('assets/audio/bgm_main.mp3'),
       battle: mk('assets/audio/bgm_battle.mp3'),
       boss: mk('assets/audio/bgm_boss.mp3')
     };
+    this.applyVol();
   },
+  bgmVol() { const v = (state && state.settings && state.settings.bgmVol != null) ? Number(state.settings.bgmVol) : BGM_DEFAULT_VOL; return clamp(isFinite(v) ? v : BGM_DEFAULT_VOL, 0, 0.6); },
+  applyVol() { const v = this.bgmVol(); Object.keys(this.tracks).forEach(k => { try { this.tracks[k].volume = v; } catch (e) { } }); },
   unlock() {
     this.init();
     try { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); } catch (e) { }
@@ -220,7 +255,14 @@ const AudioSys = {
     this.curName = name || 'main';
     const t = this.tracks[this.curName];
     if (!t) return;
-    try { t.currentTime = 0; const p = t.play(); if (p && p.catch) p.catch(() => { }); } catch (e) { }
+    try {
+      t.currentTime = 0; this.applyVol(); t.volume = 0.0001;
+      const p = t.play(); if (p && p.catch) p.catch(() => { });
+      // 0.9초 페이드 인 (갑자기 크게 터지지 않도록)
+      const target = this.bgmVol(); const t0 = performance.now();
+      const fade = () => { if (this.cur !== t) return; const k = Math.min(1, (performance.now() - t0) / 900); try { t.volume = target * k; } catch (e) { } if (k < 1) requestAnimationFrame(fade); };
+      this.cur = t; requestAnimationFrame(fade);
+    } catch (e) { }
   },
   stopAll() {
     Object.keys(this.tracks).forEach(k => { try { this.tracks[k].pause(); } catch (e) { } });
@@ -231,55 +273,57 @@ const AudioSys = {
     const name = this.curName || 'main';
     this.curName = ''; this.play(name);
   },
-  syncVolume() {
-    Object.keys(this.tracks).forEach(k => { try { this.tracks[k].volume = 0.42; } catch (e) { } });
-  },
+  syncVolume() { this.applyVol(); },
+  /* 은은한 효과음 — 날카로운 sawtooth/square 제거, 사인/트라이앵글 위주 + 낮은 게인 */
   sfx(kind) {
     if (!state || !state.settings.sfx) return;
     this.init();
     const ctx = this.ctx; if (!ctx) return;
     try { if (ctx.state === 'suspended') ctx.resume(); } catch (e) { }
     const t = ctx.currentTime;
+    const MASTER = 0.42;
+    const master = ctx.createGain(); master.gain.value = MASTER; master.connect(ctx.destination);
     const tone = (freq, dur, type, gain, slideTo, delay) => {
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t + (delay || 0));
-      if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t + (delay || 0) + dur);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), t + (delay || 0) + dur);
       g.gain.setValueAtTime(0.0001, t + (delay || 0));
-      g.gain.exponentialRampToValueAtTime(gain || 0.12, t + (delay || 0) + 0.012);
+      g.gain.exponentialRampToValueAtTime(gain || 0.1, t + (delay || 0) + 0.014);
       g.gain.exponentialRampToValueAtTime(0.0001, t + (delay || 0) + dur);
-      o.connect(g); g.connect(ctx.destination);
-      o.start(t + (delay || 0)); o.stop(t + (delay || 0) + dur + 0.03);
+      o.connect(g); g.connect(master);
+      o.start(t + (delay || 0)); o.stop(t + (delay || 0) + dur + 0.04);
     };
     const noise = (dur, gain, filterFreq, delay) => {
       const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
       const buf = ctx.createBuffer(1, len, ctx.sampleRate); const d = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.6);
       const src = ctx.createBufferSource(); src.buffer = buf;
-      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = filterFreq || 1200;
-      const g = ctx.createGain(); g.gain.value = gain || 0.12;
-      src.connect(f); f.connect(g); g.connect(ctx.destination);
+      const f = ctx.createBiquadFilter(); f.type = filterFreq > 1500 ? 'highpass' : 'lowpass'; f.frequency.value = filterFreq || 1200; f.Q.value = 0.7;
+      const g = ctx.createGain(); g.gain.value = gain || 0.1;
+      src.connect(f); f.connect(g); g.connect(master);
       src.start(t + (delay || 0));
     };
     switch (kind) {
-      case 'click': tone(660, 0.05, 'triangle', 0.06); break;
-      case 'hit': noise(0.09, 0.16, 900); tone(140, 0.12, 'square', 0.1, 70); break;
-      case 'crit': noise(0.12, 0.2, 1400); tone(880, 0.16, 'sawtooth', 0.09, 220); break;
-      case 'slash': noise(0.14, 0.14, 2600); tone(1200, 0.12, 'sawtooth', 0.07, 300); break;
-      case 'fire': noise(0.25, 0.16, 700); tone(180, 0.3, 'sawtooth', 0.08, 60); break;
-      case 'heal': tone(660, 0.16, 'sine', 0.09, 990); tone(990, 0.2, 'sine', 0.07, 1320, 0.09); break;
-      case 'shield': tone(420, 0.2, 'sine', 0.09, 840); break;
-      case 'break': noise(0.3, 0.22, 300); tone(220, 0.35, 'sawtooth', 0.12, 60); tone(1320, 0.3, 'triangle', 0.08, 440, 0.05); break;
-      case 'coin': tone(988, 0.07, 'triangle', 0.08); tone(1319, 0.12, 'triangle', 0.08, null, 0.06); break;
-      case 'open': tone(523, 0.09, 'triangle', 0.08, 784); tone(784, 0.14, 'triangle', 0.07, 1047, 0.08); break;
-      case 'levelup': [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, 'triangle', 0.09, null, i * 0.08)); break;
-      case 'gacha': [440, 554, 659, 880].forEach((f, i) => tone(f, 0.22, 'triangle', 0.08, null, i * 0.07)); noise(0.3, 0.06, 4000, 0.1); break;
-      case 'gacha5': [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, 0.3, 'triangle', 0.1, null, i * 0.07)); noise(0.5, 0.08, 5000, 0.15); break;
-      case 'ult': tone(110, 0.7, 'sawtooth', 0.14, 55); noise(0.5, 0.18, 500); tone(880, 0.5, 'triangle', 0.08, 220, 0.1); break;
-      case 'beast': tone(196, 0.6, 'sawtooth', 0.12, 392); noise(0.5, 0.14, 300, 0.05); tone(784, 0.4, 'sine', 0.08, 1175, 0.15); break;
-      case 'error': tone(180, 0.12, 'square', 0.08); tone(140, 0.16, 'square', 0.08, null, 0.1); break;
-      case 'win': [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.28, 'triangle', 0.1, null, i * 0.1)); break;
-      case 'lose': [392, 330, 262, 196].forEach((f, i) => tone(f, 0.3, 'sine', 0.1, null, i * 0.14)); break;
-      default: tone(600, 0.05, 'triangle', 0.05);
+      case 'click': tone(740, 0.05, 'sine', 0.05); break;
+      case 'hit': noise(0.08, 0.13, 700); tone(120, 0.12, 'triangle', 0.09, 70); break;
+      case 'crit': noise(0.11, 0.16, 1100); tone(720, 0.14, 'triangle', 0.08, 240); break;
+      case 'slash': noise(0.13, 0.12, 2400); tone(980, 0.10, 'triangle', 0.05, 360); break;
+      case 'fire': noise(0.24, 0.13, 600); tone(150, 0.28, 'triangle', 0.07, 70); break;
+      case 'heal': tone(587, 0.16, 'sine', 0.08, 880); tone(880, 0.2, 'sine', 0.06, 1175, 0.09); break;
+      case 'shield': tone(392, 0.2, 'sine', 0.08, 784); break;
+      case 'break': noise(0.26, 0.17, 400); tone(196, 0.3, 'triangle', 0.1, 70); tone(1175, 0.24, 'sine', 0.07, 440, 0.05); break;
+      case 'coin': tone(988, 0.07, 'sine', 0.07); tone(1319, 0.12, 'sine', 0.07, null, 0.06); break;
+      case 'open': tone(523, 0.09, 'sine', 0.07, 784); tone(784, 0.14, 'sine', 0.06, 1047, 0.08); break;
+      case 'levelup': [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, 'sine', 0.08, null, i * 0.08)); break;
+      case 'gacha': [440, 554, 659, 880].forEach((f, i) => tone(f, 0.22, 'sine', 0.07, null, i * 0.07)); noise(0.3, 0.04, 4000, 0.1); break;
+      case 'gacha5': [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, 0.3, 'sine', 0.085, null, i * 0.07)); noise(0.45, 0.05, 5000, 0.15); break;
+      case 'ult': tone(110, 0.7, 'triangle', 0.12, 62); noise(0.5, 0.13, 420); tone(880, 0.5, 'sine', 0.07, 260, 0.1); break;
+      case 'beast': tone(196, 0.6, 'triangle', 0.1, 392); noise(0.45, 0.1, 320, 0.05); tone(784, 0.4, 'sine', 0.07, 1175, 0.15); break;
+      case 'promote': [392, 523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.34, 'sine', 0.085, null, i * 0.09)); noise(0.6, 0.05, 3600, 0.2); break;
+      case 'error': tone(196, 0.12, 'sine', 0.07); tone(165, 0.16, 'sine', 0.07, null, 0.1); break;
+      case 'win': [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.28, 'sine', 0.085, null, i * 0.1)); break;
+      case 'lose': [392, 330, 262, 196].forEach((f, i) => tone(f, 0.3, 'sine', 0.085, null, i * 0.14)); break;
+      default: tone(660, 0.05, 'sine', 0.045);
     }
   }
 };
@@ -458,24 +502,32 @@ function gainExp(cid, amount) {
 }
 function canBreakthrough(cid) {
   const R = state.roster[cid]; if (!R) return { ok: false, reason: '' };
-  if (R.realm >= REALMS.length - 1) return { ok: false, reason: '이미 최종 경지(환웅·대각)에 도달했습니다.' };
-  const cap = REALMS[R.realm].cap;
+  if (R.realm >= REALMS.length - 1) return { ok: false, reason: '이미 최종 경지(현경)에 도달했습니다.' };
+  const realm = REALMS[R.realm]; const cap = realm.cap;
+  const floorNow = realmFloorOf(R.lv, R.realm);
   const pill = PILLS[R.realm];
   const have = state.items[pill.id] || 0;
-  if (R.lv < cap) return { ok: false, lvOk: false, pillOk: have > 0, reason: 'Lv ' + cap + ' (최대) 도달 필요', pill, have };
-  if (have <= 0) return { ok: false, lvOk: true, pillOk: false, reason: pill.name + ' 필요', pill, have };
+  if (R.lv < cap) return { ok: false, lvOk: false, pillOk: have > 0, reason: '🔒 ' + realm.name + ' ' + realm.floors + '층 도달 필요 (현재 ' + floorNow + '층)', pill, have };
+  if (have <= 0) return { ok: false, lvOk: true, pillOk: false, reason: '🔒 돌파단 필요 — ' + pill.name + ' (돌파 퀘스트 확률 드롭 · 상점)', pill, have };
   return { ok: true, lvOk: true, pillOk: true, pill, have };
 }
 function doBreakthrough(cid) {
   const chk = canBreakthrough(cid); if (!chk.ok) { toast(chk.reason || '아직 돌파할 수 없습니다.', 'red'); return false; }
   const R = state.roster[cid];
+  const C = CHARS[cid];
+  const fromRealm = R.realm;
+  const before = { power: calcPower(charStats(cid) || {}), stats: charStats(cid) || {} };
   state.items[chk.pill.id]--;
   if (state.items[chk.pill.id] <= 0) delete state.items[chk.pill.id];
   R.realm++; R.points += 5; R.exp = 0;
-  const C = CHARS[cid];
+  const after = { power: calcPower(charStats(cid) || {}), stats: charStats(cid) || {} };
+  saveState();
+  const info = { type: 'realm', cid: cid, name: C.name, img: C.img || (C.sprite || ''), grade: C.grade, collab: !!C.collab, color: C.color || '#ffd76b',
+    fromName: REALMS[fromRealm].name, fromHan: REALMS[fromRealm].han, toName: REALMS[R.realm].name, toHan: REALMS[R.realm].han,
+    toBonus: REALMS[R.realm].bonus, toDesc: REALMS[R.realm].desc, mult: REALMS[R.realm].mult, before: before, after: after, points: 5 };
   toast('⚡ ' + C.name + ' — [' + REALMS[R.realm].name + '] 경지 돌파! 능력치가 대폭 상승했습니다.', 'gold');
   AudioSys.sfx('levelup');
-  saveState();
+  if (typeof showPromotionCinematic === 'function') showPromotionCinematic(info);
   return true;
 }
 function allocatePoint(cid, stat) {
@@ -694,11 +746,22 @@ function evolveBeast(id) {
   const c = beastEvoCost(id);
   if (state.stones < c.stones) return { ok: false, msg: '강화석이 부족합니다. (필요 ' + c.stones + '개, 보유 ' + state.stones + ')' };
   if (state.gold < c.gold) return { ok: false, msg: '골드가 부족합니다. (필요 ' + fmt(c.gold) + ')' };
+  const fromEvo = evo;
+  const beforeBuff = beastBuffText(B, g.star, evo), beforeAct = beastActiveMult(id);
+  const powerBefore = partyPower();
   state.stones -= c.stones; state.gold -= c.gold;
   if (c.useShard) { state.beastShards[id] = (state.beastShards[id] || 0) - c.shard; if (state.beastShards[id] <= 0) delete state.beastShards[id]; }
   g.evo = evo + 1;
   const info = BEAST_EVO[g.evo];
+  const afterBuff = beastBuffText(B, g.star, g.evo), afterAct = beastActiveMult(id);
   saveState();
+  toast('🐉 ' + B.name + ' — ' + info.title + ' 진화 성공! ' + info.desc, 'gold');
+  if (typeof showPromotionCinematic === 'function') showPromotionCinematic({
+    type: 'beast', bid: id, name: B.name, img: B.img || (B.sprite || ''), grade: B.grade, collab: !!B.collab, color: B.color || '#7fd0ff', glyph: B.glyph,
+    fromName: BEAST_EVO[fromEvo].title, toName: info.title, toDesc: info.desc,
+    beforeTxt: beforeBuff + ' · 강림 ×' + beforeAct, afterTxt: afterBuff + ' · 강림 ×' + afterAct,
+    fromEvo: fromEvo, toEvo: g.evo, powerBefore: powerBefore, powerAfter: partyPower()
+  });
   return { ok: true, msg: '🐉 ' + B.name + ' — ' + info.title + ' 진화 성공! ' + info.desc };
 }
 function acquireBook(cid) {
@@ -891,14 +954,12 @@ function rollStageDrops(stage) {
     addItemDrop(pick(potPool), 1 + rnd(2));
     if (Math.random() < 0.6) addItemDrop(pick(sinbiPool), 1);
     drops.stones += 2 + rnd(3);
-    if (Math.random() < 0.25) drops.items[PILLS[Math.min(5, ch - 1)].id] = (drops.items[PILLS[Math.min(5, ch - 1)].id] || 0) + 1;
     if (Math.random() < 0.65) drops.equips.push(rollEquipId(stage, 1, 2));
     if (Math.random() < 0.3) { const bk = rollBookForChapter(ch); if (bk) drops.books.push(bk); }
   } else {
     addItemDrop(pick(potPool), 2 + rnd(2));
     addItemDrop(pick(sinbiPool), 1 + rnd(2));
     drops.stones += 5 + rnd(4);
-    drops.items[PILLS[Math.min(5, ch - 1 + (ch >= 3 ? 1 : 0))].id] = (drops.items[PILLS[Math.min(5, ch - 1 + (ch >= 3 ? 1 : 0))].id] || 0) + 1;
     drops.equips.push(rollEquipId(stage, 2, 3));
     if (Math.random() < 0.5) drops.equips.push(rollEquipId(stage, 1, 2));
     const bk = rollBookForChapter(ch); if (bk) drops.books.push(bk);
@@ -1196,3 +1257,110 @@ function myRank(axis) { const e = rankingEntries(axis).find(x => x.isMe); return
 function rankDailyReward() { const r = myRank('power'); for (const t of RANK_DAILY_TIERS) { if (r <= t.max) return t; } return RANK_DAILY_DEFAULT; }
 function opponentByDefId(defId) { return RANKER_DEFS.find(d => d.id === defId) || null; }
 function pvpPointsForWin(oppPts) { return (oppPts || 0) > (state.pvpPoints || 0) ? PVP_REWARD.winGiant : PVP_REWARD.winBase; }
+
+
+/* =====================================================================
+   v3: 닉네임·주인공·마스터 ID·돌파단 퀘스트·즉시 저장 헬퍼
+   ===================================================================== */
+function makeUserId() {
+  try { if (window.crypto && crypto.randomUUID) return 'u-' + crypto.randomUUID().slice(0, 13); } catch (e) { }
+  return 'u-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+function mainProtagonist(st) { st = st || state; return (st && st.protagonist === 'sister') ? 'danbi' : 'eulsol'; }
+function partnerCidOf(st) { return mainProtagonist(st) === 'eulsol' ? 'danbi' : 'eulsol'; }
+/* 선택한 주인공(1명)은 파티 0번 고정 · 나머지 4자리는 자유 교체 */
+function enforceProtagonist(st) {
+  st = st || state; if (!st) return;
+  if (st.protagonist !== 'sister' && st.protagonist !== 'brother') st.protagonist = 'brother';
+  const main = mainProtagonist(st);
+  if (!st.roster[main]) { st.roster[main] = newCharState(); st.seen = st.seen || {}; st.seen.chars = st.seen.chars || {}; st.seen.chars[main] = true; }
+  if (!Array.isArray(st.party)) st.party = [main];
+  if (st.party[0] !== main) {
+    const i = st.party.indexOf(main);
+    if (i > 0) { st.party[i] = st.party[0]; st.party[0] = main; }
+    else { st.party.unshift(main); if (st.party.length > 5) st.party.length = 5; }
+  }
+  st.party = st.party.filter((c, i) => c && st.roster[c] && st.party.indexOf(c) === i);
+  if (st.party[0] !== main) st.party.unshift(main);
+  if (st.party.length > 5) st.party.length = 5;
+}
+function nickBlocked(nick) {
+  const low = String(nick || '').toLowerCase().replace(/\s+/g, '');
+  return NICK_BLOCK_WORDS.some(w => low.includes(String(w).toLowerCase()));
+}
+function validateNickname(nick) {
+  const v = String(nick || '').trim();
+  if (v.length < 2) return { ok: false, msg: '닉네임은 2자 이상 입력해 주세요.' };
+  if (v.length > NICK_MAX) return { ok: false, msg: '닉네임은 ' + NICK_MAX + '자 이하로 입력해 주세요.' };
+  if (/[<>\[\]{}]/.test(v)) return { ok: false, msg: '사용할 수 없는 문자가 포함되어 있습니다.' };
+  if (nickBlocked(v)) return { ok: false, msg: '사용할 수 없는 닉네임입니다' };
+  return { ok: true, msg: '' };
+}
+function suggestNickname() { return pick(NICK_SUGGEST); }
+/* SHA-256 (마스터 코드는 해시로만 비교) */
+async function sha256Hex(str) {
+  const data = new TextEncoder().encode(String(str));
+  if (window.crypto && crypto.subtle && crypto.subtle.digest) {
+    const buf = await crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  // 폴백: 순수 JS 구현
+  const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  const ror = (x, n) => (x >>> n) | (x << (32 - n));
+  let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const bytes = Array.from(data); const bitLen = bytes.length * 8;
+  bytes.push(0x80); while (bytes.length % 64 !== 56) bytes.push(0);
+  for (let i = 7; i >= 0; i--) bytes.push((bitLen / Math.pow(2, i * 8)) & 255);
+  for (let off = 0; off < bytes.length; off += 64) {
+    const w = new Array(64); for (let i = 0; i < 16; i++) w[i] = (bytes[off + i * 4] << 24) | (bytes[off + i * 4 + 1] << 16) | (bytes[off + i * 4 + 2] << 8) | bytes[off + i * 4 + 3];
+    for (let i = 16; i < 64; i++) { const s0 = ror(w[i - 15], 7) ^ ror(w[i - 15], 18) ^ (w[i - 15] >>> 3); const s1 = ror(w[i - 2], 17) ^ ror(w[i - 2], 19) ^ (w[i - 2] >>> 10); w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0; }
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) { const S1 = ror(e, 6) ^ ror(e, 11) ^ ror(e, 25); const ch = (e & f) ^ (~e & g); const t1 = (h + S1 + ch + K[i] + w[i]) | 0; const S0 = ror(a, 2) ^ ror(a, 13) ^ ror(a, 22); const maj = (a & b) ^ (a & c) ^ (b & c); const t2 = (S0 + maj) | 0; h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0; }
+    H = [H[0] + a | 0, H[1] + b | 0, H[2] + c | 0, H[3] + d | 0, H[4] + e | 0, H[5] + f | 0, H[6] + g | 0, H[7] + h | 0];
+  }
+  return H.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
+}
+async function unlockMaster(code) {
+  const v = String(code || '').trim();
+  if (!v) return { ok: false, msg: '마스터 코드를 입력해 주세요.' };
+  const h = await sha256Hex(v);
+  if (h !== MASTER_CODE_SHA256) return { ok: false, msg: '유효하지 않은 마스터 코드입니다.' };
+  state.master = true; state.nickname = MASTER_TITLE; state.rankName = MASTER_TITLE; state.userId = state.userId || makeUserId();
+  saveState();
+  return { ok: true, msg: '👑 운영자 마스터 ID로 전환되었습니다! GM 패널이 열렸습니다.' };
+}
+/* ---------- 돌파단(승급환) 확률 드롭: 돌파 퀘스트 스테이지/천마탑 5층 ---------- */
+function breakQuestProgress(stageId) { return (state.breakQuest && state.breakQuest.counts && state.breakQuest.counts[stageId]) || 0; }
+function rollBreakPillDrops(battle, out) {
+  // out: rewards out object (notes 배열 등)
+  if (!battle || battle.isPvp) return;
+  const boost = battle.breakBoost ? BREAK_BOOST_PCT : 0;
+  const items = out.items || [];
+  const addPill = (q, chance, label) => {
+    const roll = Math.random() * 100;
+    const pill = PILLS.find(p => p.id === q.pillId);
+    const ok = roll < chance;
+    if (ok) {
+      if (battle.isTower) addItem(q.pillId, 1);
+      items.push({ name: itemName(q.pillId), n: 1, breakPill: true });
+      out.notes.push('🔓 돌파단 획득! ' + pill.name + ' ×1 (' + label + ' · 확률 ' + chance + '%)');
+    } else {
+      out.notes.push('💠 돌파단 드롭 실패… (' + label + ' · 확률 ' + chance + '%) — 다시 도전하거나 [📺 유튜브 15초] 부스트를 쓰면 +' + BREAK_BOOST_PCT + '%p!');
+    }
+  };
+  if (battle.isTower) {
+    const f = battle.towerFloor || 0;
+    if (f % 5 === 0) {
+      BREAK_QUESTS.forEach(q => { if (f >= q.towerFloors[0]) addPill(q, 45 + boost, '천마탑 ' + f + '층' + (boost ? ' · 유튜브 부스트 +' + boost + '%p' : '')); });
+    }
+    return;
+  }
+  const id = battle.stage && battle.stage.id; if (!id) return;
+  const qs = BREAK_QUESTS.filter(q => q.stages.includes(id));
+  if (!qs.length) return;
+  state.breakQuest = state.breakQuest || { counts: {} }; state.breakQuest.counts = state.breakQuest.counts || {};
+  state.breakQuest.counts[id] = (state.breakQuest.counts[id] || 0) + 1;
+  const stage = battle.stage;
+  const baseRate = stage.type === 'boss' ? 45 : Math.max(40, qs[0].rate || 40);
+  qs.forEach(q => addPill(q, baseRate + boost, stage.id + (boost ? ' · 유튜브 부스트 +' + boost + '%p' : '')));
+}

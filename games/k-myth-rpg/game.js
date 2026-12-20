@@ -81,6 +81,9 @@ function startTitleFx() {
 }
 function enterGame(fresh) {
   cancelAnimationFrame(UI.titleRaf);
+  if (state && !state.nickname) { state.nickname = RANK_DEFAULT_NAME; state.rankName = RANK_DEFAULT_NAME; }
+  if (state && !state.userId) state.userId = makeUserId();
+  if (state) enforceProtagonist(state);
   AudioSys.unlock();
   resetDailyIfNeeded();
   checkOfflineOnEnter();
@@ -99,11 +102,13 @@ function renderTopbar() {
   $('#gold-val').textContent = fmt(state.gold);
   $('#stone-val').textContent = fmt(state.stones);
   $('#tb-power').textContent = '전투력 ' + fmt(partyPower());
-  const bgm = $('#btn-bgm'), sfx = $('#btn-sfx');
-  bgm.classList.toggle('on', !!state.settings.bgm); bgm.classList.toggle('muted', !state.settings.bgm);
-  sfx.classList.toggle('on', !!state.settings.sfx); sfx.classList.toggle('muted', !state.settings.sfx);
-  bgm.textContent = state.settings.bgm ? '♪' : '🔇';
-  sfx.textContent = state.settings.sfx ? '🔊' : '🔇';
+  const sb = $('#btn-sound');
+  if (sb) {
+    const m = soundModeInfo();
+    sb.textContent = m.icon;
+    sb.classList.toggle('on', m.id === 'both'); sb.classList.toggle('muted', m.id === 'none' || m.id === 'music_off');
+    sb.title = '소리: ' + m.label; sb.setAttribute('aria-label', '소리 설정 — ' + m.label);
+  }
 }
 function renderQuestbar() {
   const q = computeQuest(); UI.quest = q;
@@ -239,7 +244,7 @@ function openStageDetail(id) {
   const enemiesHTML = stage.enemies.map(k => {
     const e = ENEMIES[k]; const tk = e.boss ? 'boss' : e.elite ? 'elite' : 'normal';
     const elm = ELEMENTS[e.weak || 'light'];
-    return '<div class="sd-enemy"><span class="ee" style="color:' + e.color + '">' + e.glyph + '</span><span class="en">' + esc(e.name) + '</span>' + (tk !== 'normal' ? '<span class="et">' + (tk === 'boss' ? 'BOSS' : 'ELITE') + ' · 약점 ' + elm.glyph + '</span>' : '<span class="et" style="color:var(--mute)">' + TYPE_NAMES[tk] + '</span>') + '</div>';
+    return '<div class="sd-enemy"><span class="ee ee-art" style="border-color:' + e.color + '55">' + (e.art ? '<img src="' + e.art + '" alt="">' : e.glyph) + '</span><span class="en">' + esc(e.name) + '</span>' + (tk !== 'normal' ? '<span class="et">' + (tk === 'boss' ? 'BOSS' : 'ELITE') + ' · 약점 ' + elm.glyph + '</span>' : '<span class="et" style="color:var(--mute)">' + TYPE_NAMES[tk] + '</span>') + '</div>';
   }).join('');
   const rwList = [];
   rwList.push('<span class="pill green">경험치 +' + fmt(stage.type === 'normal' ? Math.round(26 * stage.ch * (1 + stage.idx * 0.04)) : stage.type === 'elite' ? 110 * stage.ch : 320 * stage.ch) + '</span>');
@@ -288,6 +293,18 @@ function openStageDetail(id) {
       '<p>최고 등급(신기·콜라보) 용병을 하루 1번 무료로 체험! 동료는 5인 파티의 5번째 자리에 합류(파티 최고 레벨·경지 동기화), 신수는 수호 신수로 강림합니다.</p>' +
       '<button class="btn btn-xs gold" data-act="merc-open" data-id="' + id + '" ' + (mercLeft > 0 ? '' : 'disabled') + '>🔥 용병 체험 선택 (오늘 ' + mercLeft + '/' + MERCENARY_DAILY + ')</button></div>';
   }
+  // 💠 돌파단 퀘스트(확률 드롭) + 선택형 유튜브 부스트
+  const bq = breakQuestStageInfo(id);
+  if (bq) {
+    const pill = PILLS.find(p => p.id === bq.pillId);
+    const boost = state.breakBoost ? 1 : 0;
+    const baseRate = stage.type === 'boss' ? 45 : Math.max(40, bq.rate || 40);
+    html += '<div class="sd-block break-quest"><div class="bl">💠 경지 돌파단 퀘스트 — ' + esc(bq.title) + '</div>' +
+      '<div class="bq-desc">' + esc(bq.desc) + ' · 이 스테이지 클리어 시 <b>' + esc(pill.name) + '</b> 확률 드롭 <b>' + baseRate + '%</b>' + (boost ? ' <span class="pill gold">📺 부스트 적용 +' + BREAK_BOOST_PCT + '%p → ' + Math.min(100, baseRate + BREAK_BOOST_PCT) + '%</span>' : '') + '</div>' +
+      '<div class="bq-progress">이 스테이지 클리어 횟수: ' + breakQuestProgress(id) + '회 · 돌파 퀘스트 스테이지: ' + bq.stages.join(', ') + '</div>' +
+      '<button class="btn btn-red" style="width:100%;margin-top:5px" data-act="break-boost-yt" data-id="' + id + '" ' + (boost ? 'disabled' : '') + '>' + (boost ? '📺 돌파단 드롭 확률 +' + BREAK_BOOST_PCT + '% 부스트 적용 중 (이번 판)' : '📺 유튜브 15초 보고 돌파단 드롭 확률 +' + BREAK_BOOST_PCT + '% 부스트 (선택)') + '</button>' +
+      '<div class="bq-note">※ 돌파단은 100% 확정 드롭이 아닌 확률 드롭입니다. 누르지 않아도 기본 확률 그대로 출격할 수 있어요.</div></div>';
+  }
   html += '<div class="sd-btns">' +
     (blocked
       ? '<button class="btn btn-gold btn-lg" disabled>오늘 보상 한도 소진</button>'
@@ -327,8 +344,9 @@ function renderPartyHTML() {
     const cid = state.party[idx];
     if (!cid) return '<button class="slot-card empty" data-act="slot-open" data-idx="' + idx + '"><span class="plus">+</span><span class="sc-sub">' + (rowName === 'front' ? '전열' : '후열') + ' ' + (idx === 0 ? 1 : idx === 1 ? 2 : idx - 1) + '</span></button>';
     const C = CHARS[cid], R = state.roster[cid];
-    return '<div class="slot-card filled g' + C.grade + (C.collab ? ' collab' : '') + '" data-act="slot-open" data-idx="' + idx + '" role="button" tabindex="0">' +
-      '<span class="sc-row">' + (rowName === 'front' ? '전열' : '후열') + (idx === 0 && state.formation === 'spear' ? ' · 에이스' : '') + '</span>' +
+    const isMain = idx === 0;
+    return '<div class="slot-card filled g' + C.grade + (C.collab ? ' collab' : '') + (isMain ? ' main-hero' : '') + '" data-act="slot-open" data-idx="' + idx + '" role="button" tabindex="0">' +
+      '<span class="sc-row">' + (isMain ? '👑 주인공' : (rowName === 'front' ? '전열' : '후열')) + (!isMain && idx === 1 && state.formation === 'spear' ? ' · 에이스' : '') + '</span>' +
       '<span class="sc-star">★' + R.star + '</span>' +
       '<div class="sc-photo">' + charPhotoHTML(cid) + '</div>' +
       '<div class="sc-name">' + esc(C.name) + '</div>' +
@@ -435,12 +453,14 @@ function renderBeastListHTML() {
 
 /* ---------------- 슬롯/신수 픽커 ---------------- */
 function openSlotPicker(idx) {
+  if (idx === 0) { toast('👑 ' + CHARS[mainProtagonist()].name + '은(는) 선택한 메인 주인공이라 교체할 수 없어요. 나머지 4자리는 자유롭게 편성할 수 있습니다!', 'gold'); return; }
   const cur = state.party[idx]; const rowName = idx < 2 ? '전열' : '후열';
   const ids = Object.keys(state.roster).sort((a, b) => CHARS[b].grade - CHARS[a].grade || charPower(b) - charPower(a));
   let html = '<p class="daily-note" style="margin-bottom:6px">' + rowName + ' ' + (idx < 2 ? idx + 1 : idx - 1) + '번 자리 — 배치할 동료를 선택하세요. 파티에 이미 있는 동료를 고르면 서로 자리를 맞바꿉니다.</p><div class="pick-list">';
   ids.forEach(cid => {
     const C = CHARS[cid], R = state.roster[cid]; const pIdx = state.party.indexOf(cid);
     const isCur = cur === cid;
+    if (cid === mainProtagonist()) return;
     html += '<button class="pick-row g' + C.grade + (isCur ? ' sel' : '') + '" data-act="pick-char" data-cid="' + cid + '" data-idx="' + idx + '">' +
       '<div class="pr-photo">' + charPhotoHTML(cid) + '</div>' +
       '<div class="pr-info"><div class="pr-name"><span class="gc">[' + GRADES[C.grade].name + ']</span> ' + esc(C.name) + ' <span class="muted" style="font-size:9.5px">Lv.' + R.lv + ' · ' + REALMS[R.realm].name + '</span></div><div class="pr-sub">' + esc(C.role) + ' · 전투력 ' + fmt(charPower(cid)) + (pIdx >= 0 ? ' · ' + (pIdx < 2 ? '전열' : '후열') + (pIdx < 2 ? pIdx + 1 : pIdx - 1) + '번' : '') + '</div></div>' +
@@ -475,7 +495,7 @@ function openCharDetail(cid) {
   let html = '<div class="cd-head g' + C.grade + (C.collab ? ' collab' : '') + '">' +
     '<div class="cd-bg">' + (C.img ? '<img src="' + C.img + '" alt="">' : '<div class="bigsig" style="color:' + (C.color || '#9aa7b8') + '">' + esc(C.glyph || '') + '</div>') + '</div>' +
     '<div class="cd-top"><span class="pill" style="color:' + GRADES[C.grade].color + ';border-color:' + GRADES[C.grade].color + '77;background:rgba(0,0,0,.55)">' + GRADES[C.grade].name + ' · ' + GRADES[C.grade].tier + '</span>' + (C.collab ? '<span class="collab-badge">' + esc(C.tag || 'SPECIAL COLLAB') + '</span>' : '') + '</div>' +
-    '<div class="cd-info"><div class="nm"><h4>' + esc(C.name) + '</h4><div class="tt">' + esc(C.title) + ' · ' + esc(C.role) + '</div></div><div class="cd-lv"><b>Lv.' + R.lv + '</b><small>' + realm.name + ' · ★' + R.star + '</small></div></div></div>';
+    '<div class="cd-info"><div class="nm"><h4>' + esc(C.name) + '</h4><div class="tt">' + esc(C.title) + ' · ' + esc(C.role) + '</div></div><div class="cd-lv"><b>Lv.' + R.lv + '</b><small>' + realm.name + ' ' + realmFloorOf(R.lv, R.realm) + '층 · ★' + R.star + '</small></div></div></div>';
   if (C.collab && C.lines) html += '<div class="cd-lines">' + C.lines.map(l => '"' + esc(l) + '"').join('<br>') + '</div>';
 
   html += '<div class="sec-head" style="margin-top:4px"><h2>능력치</h2><small>' + (state.party.includes(cid) ? '파티 반영(진형·신수·도감 포함) 전투력 ' + fmt(calcPower(bs)) : '전투력 ' + fmt(calcPower(s))) + '</small></div>';
@@ -500,10 +520,18 @@ function openCharDetail(cid) {
     '<div class="rb-desc">현재 보너스: ' + esc(realm.bonus) + (nextRealm ? ' → 다음 <b style="color:#ffe9bd">' + nextRealm.name + '</b>: ' + esc(nextRealm.bonus) + ' (능력치 ×' + nextRealm.mult + ')' : '') + '</div>';
   if (nextRealm) {
     const pill = PILLS[R.realm]; const have = state.items[pill.id] || 0;
-    html += '<div class="rb-req">돌파 조건: <span class="' + (bt.lvOk ? 'yes' : 'no') + '">Lv.' + capNow + ' 최대' + (bt.lvOk ? ' ✓' : ' (현재 Lv.' + R.lv + ')') + '</span> · <span class="' + (have > 0 ? 'yes' : 'no') + '">' + pill.name + ' ' + have + '/' + 1 + (have > 0 ? ' ✓' : ' (상점·엘리트/보스 드롭)') + '</span></div>';
-    html += '<button class="btn btn-gold" style="width:100%" data-act="realm-up" data-cid="' + cid + '" ' + (bt.ok ? '' : 'disabled') + '>⚡ ' + (bt.ok ? '[' + nextRealm.name + '] 경지 돌파!' : '경지 돌파 (' + (bt.lvOk ? pill.name + ' 필요' : 'Lv.' + curCap + ' 필요') + ')') + '</button>';
+    const fl = realmFloorOf(R.lv, R.realm);
+    const bq = breakQuestForRealm(R.realm);
+    html += '<div class="rb-floors">' + Array.from({ length: 9 }, (_, i) => '<span class="rb-floor' + (i < fl ? ' on' : '') + (i === 8 && capNow ? ' full' : '') + '">' + (i + 1) + '</span>').join('') + '<small>' + realm.name + ' ' + fl + '/9층' + (capNow ? ' — 🔒 돌파단 필요' : '') + '</small></div>';
+    html += '<div class="rb-req">돌파 조건: <span class="' + (bt.lvOk ? 'yes' : 'no') + '">' + realm.name + ' 9층(최대 Lv.' + curCap + ')' + (bt.lvOk ? ' ✓' : ' · 현재 ' + fl + '층') + '</span> · <span class="' + (have > 0 ? 'yes' : 'no') + '">' + pill.name + ' ' + have + '/1' + (have > 0 ? ' ✓' : ' (돌파 퀘스트 확률 드롭 · 상점)') + '</span></div>';
+    if (bq) {
+      const baseRate = 40;
+      html += '<div class="rb-quest"><b>💠 ' + esc(bq.title) + '</b><small>' + esc(bq.desc) + ' — 아래 스테이지 클리어 시 <b style="color:#ffe1a1">' + pill.name + '</b> 확률 <b style="color:#9ff5b9">' + baseRate + '~45%</b> 드롭 (천마탑 ' + bq.towerFloors[0] + '층 포함) · 출격 전 [📺 유튜브 15초] 부스트 시 +' + BREAK_BOOST_PCT + '%p</small><div class="rb-q-stages">' + bq.stages.map(sid => '<span class="pill' + (state.stages[sid] && state.stages[sid].cleared ? ' green' : '') + '">' + sid + ' · 클리어 ' + breakQuestProgress(sid) + '회</span>').join('') + '</div></div>';
+    }
+    html += '<button class="btn btn-gold" style="width:100%" data-act="realm-up" data-cid="' + cid + '" ' + (bt.ok ? '' : 'disabled') + '>⚡ ' + (bt.ok ? '[' + nextRealm.name + '] 경지 돌파!' : (bt.lvOk ? '경지 돌파 (' + pill.name + ' 필요)' : '🔒 돌파단 필요 — ' + realm.name + ' 9층 도달 (' + fl + '/9)')) + '</button>';
   } else {
-    html += '<div class="rb-desc" style="color:#ffe9bd;font-weight:800">최종 경지 달성 — 환웅·대각! (치명타 +15%, 스킬 위력 +15%)</div>';
+    html += '<div class="rb-floors">' + Array.from({ length: 9 }, (_, i) => '<span class="rb-floor on">' + (i + 1) + '</span>').join('') + '<small>현경 9/9층</small></div>';
+    html += '<div class="rb-desc" style="color:#ffe9bd;font-weight:800">최종 경지 달성 — 현경(玄境)! (치명타 +15%, 스킬 위력 +15%)</div>';
   }
   html += '</div>';
 
@@ -771,14 +799,18 @@ function renderCodexHTML() {
 function renderSettingsHTML() {
   const vm = state.settings.videoMode;
   let html = '<div class="settings-box">' +
-    '<div class="set-row"><div class="sr-info"><b>배경음악 (BGM)</b><small>조선팝 오리지널 음원 루프 — 타이틀/메인 「Still Waters」, 전투 「도깨비 난장」, 보스 변주</small></div><button class="switch ' + (state.settings.bgm ? 'on' : '') + '" data-act="toggle-setting" data-key="bgm" aria-label="BGM 토글"></button></div>' +
-    '<div class="set-row"><div class="sr-info"><b>효과음 (SFX)</b><small>타격·필살기·가챠·획득 효과음 (Web Audio 합성)</small></div><button class="switch ' + (state.settings.sfx ? 'on' : '') + '" data-act="toggle-setting" data-key="sfx" aria-label="SFX 토글"></button></div>' +
+    '<div class="set-row" style="flex-direction:column;align-items:stretch;gap:6px"><div class="sr-info"><b>🔊 사운드 (음악 · 타격음 분리)</b><small>BGM 「Still Waters」·「도깨비 난장」 은은한 리마스터 루프 / 타격·스킬 효과음 — 둘을 완전히 따로 켜고 끌 수 있습니다.</small></div>' +
+      '<div class="sound-grid">' + SOUND_MODES.map(m => '<button class="sound-opt ' + (soundModeId() === m.id ? 'on' : '') + '" data-act="sound-mode" data-mode="' + m.id + '"><span class="so-ic">' + m.icon + '</span><b>' + m.label + '</b></button>').join('') + '</div>' +
+      '<div class="vol-row"><span>🎚 BGM 볼륨</span><input id="bgm-vol" type="range" min="0" max="0.6" step="0.02" value="' + (state.settings.bgmVol != null ? state.settings.bgmVol : 0.26) + '"><b id="bgm-vol-val">' + Math.round((state.settings.bgmVol != null ? state.settings.bgmVol : 0.26) * 100) + '%</b></div>' +
+      '<div style="font-size:9.5px;color:var(--dim);line-height:1.45">기본 음량은 26%로 은은하게 설정되어 있습니다. 상단 🔊 버튼을 누르면 전투·어느 화면에서든 4가지 모드를 원터치로 고를 수 있어요.</div></div>' +
+    (state.master ? '<div class="set-row" style="flex-direction:column;align-items:stretch;gap:6px"><div class="sr-info"><b>' + MASTER_TITLE + ' 마스터 모드 활성</b><small>전용 GM 패널에서 재화 지급·전체 스테이지 해금 등 테스트 기능을 쓸 수 있습니다.</small></div><button class="btn btn-gold" data-act="gm-open">🛠 GM 패널 열기</button></div>' : '') +
     '<div class="set-row" style="flex-direction:column;align-items:stretch;gap:6px"><div class="sr-info"><b>🎬 필살기 풀영상 연출 (3단계)</b><small>' + esc(VIDEO_MODES.find(v => v.id === vm).desc) + '</small></div>' +
       '<div class="seg" style="margin-bottom:0">' + VIDEO_MODES.map(v => '<button class="seg-btn ' + (vm === v.id ? 'on' : '') + '" data-act="video-mode" data-mode="' + v.id + '">' + v.label + '</button>').join('') + '</div>' +
       '<div style="font-size:9.5px;color:var(--dim);line-height:1.45">ON: 모든 궁합기·신수 강림 풀스크린 컷인/영상 · 스마트: 오늘 첫 1회와 보스 브레이크 시에만 · OFF: 빠른 배너만. 전투 중 상단 🎬 버튼으로도 3단 순환 가능합니다.</div></div>' +
     '<div class="set-row"><div class="sr-info"><b>전투 1배속 / 2배속 · AUTO</b><small>전투 화면 상단에서 즉시 전환됩니다. AUTO는 신수 강림 → 궁합기 → 무공 순으로 자동 사용합니다.</small></div><span class="pill">' + state.settings.speed + '배속</span></div>' +
-    '<div class="set-row"><div class="sr-info"><b>저장 데이터</b><small>localStorage 자동 저장 · 마지막 접속 ' + esc(state.daily.date) + ' · 무한 등반 최고 ' + (state.tower.best || 0) + '층 · 도감 ' + codexCounts().pct + '% · 거울 파편 ' + mirrorFrags() + '/40 · 인연 ' + (state.bondPoints || 0) + 'P</small></div><button class="btn btn-xs red" data-act="reset-save">초기화</button></div>' +
+    '<div class="set-row"><div class="sr-info"><b>저장 데이터</b><small>localStorage 즉시 자동 저장 · 호명 ' + esc(state.nickname || rankName()) + ' · ID ' + esc(state.userId || '-') + ' · 마지막 접속 ' + esc(state.daily.date) + ' · 무한 등반 최고 ' + (state.tower.best || 0) + '층 · 도감 ' + codexCounts().pct + '% · 거울 파편 ' + mirrorFrags() + '/40 · 인연 ' + (state.bondPoints || 0) + 'P</small></div><button class="btn btn-xs red" data-act="reset-save">초기화</button></div>' +
     '</div>';
+  if (!state.master) html += '<div class="master-box"><b>👑 운영자 마스터 인증</b><small>단 1명 전용 마스터 코드를 입력하면 ' + MASTER_TITLE + ' ID와 GM 패널이 열립니다.</small><div class="coupon-row"><input id="master-code-input" type="text" placeholder="마스터 코드" autocomplete="off" spellcheck="false"><button class="btn btn-gold" data-act="master-login">인증</button></div></div>';
   html += '<div class="sec-head"><h2>📞 도움말 · 고객센터</h2><small>앱 심사·이용자 문의 대응</small></div><div class="support-box">' +
     '<button class="btn btn-gold" style="flex:1" data-act="open-support">📞 고객센터 / 버그·문의</button>' +
     '<button class="btn btn-ghost" style="flex:1" data-act="open-privacy">🔒 개인정보 처리방침</button>' +
@@ -788,7 +820,7 @@ function renderSettingsHTML() {
     '<p><b>② 5종 소환</b> — 동료 / 무기 / 방어구 / 장신구 / 신수. 모두 무명(일반) → 명품(희귀) → 보구(영웅) → 영기(전설) → 신기(신화) 5등급이며 10연차는 보구 이상 1종 확정. 신기 등급에는 🌌 [이세계 콜라보] 오리지널 캐릭터(아크-09·아스트라·루카·루미나)와 ✨ 콜라보(한지우 & 노에마·약선도사·한국 도깨비불 신수·황금천우)가 등장합니다.</p>' +
     '<p><b>③ 일일 한도</b> — 엘리트 보상 8회/일, 보스 보상 3회/일(승리 시 차감, 패배 시 차감 없음, 매일 자정 리셋). 한도를 다 써도 <b>천마탑(무한 등반)</b>과 유튜브 15초 시청이 계속 열려 있습니다.</p>' +
     '<p><b>④ 유튜브 15초 보상</b> — 쇼츠 시청 15초마다 천부옥 +' + YT_REWARD + ' (하루 5개). 17스테이지 이상·보스전 전멸 시 하루 2회 <b>유튜브 15초 보고 체력 50% 부활 이어하기</b>를 쓸 수 있고, 오프라인 보상도 15초 시청으로 2배 수령!</p>' +
-    '<p><b>⑤ 성장 루프</b> — 레벨업(자유 스탯 3P) + 무공 7단계 경지(기틀→맥트임→금강→현경→태백→천부→환웅·대각, 승급환 6종) + 장비 3슬롯(무기/방어구/장신구) 각각 강화(+10)·분해 + 신비환 5등급 영구 강화 + 무공법서 비급 스킬 해금 + 신수 성급 돌파.</p>' +
+    '<p><b>⑤ 성장 루프</b> — 레벨업(자유 스탯 3P) + 무공 7경지 × 9층(삼류→이류→일류→절정→초절정→화경→현경, 9층에서 레벨업 정지 → 돌파단으로 돌파) + 장비 3슬롯(무기/방어구/장신구) 각각 강화(+10)·분해 + 신비환 5등급 영구 강화 + 무공법서 비급 스킬 해금 + 신수 성급 돌파.</p>' +
     '<p><b>⑥ 전투</b> — 전열 2(피격↑·방어+15%·반격)·후열 3(피격↓·공격+10%·기력+10%), 진법 4종(기본/학익진/철벽진/일점돌파진), 엘리트·보스의 <b>약점 격파 실드</b>(3~5칸 → 0이면 1턴 기절 + 피해 2배 + 인연 게이지 +25%), 1·2배속·AUTO. <b>상태이상 연계</b>: 무공·궁합으로 화상·빙결·감전·출혈을 부여하고, 해당 상태의 적을 연계 속성(불·빙/수·뢰·풍/암)으로 타격하면 『화염 폭풍!』·『빙하 붕괴!』·『뇌전 파쇄!』·『혈염 참격!』 추가 피해가 터집니다.</p>' +
     '<p><b>⑦ 인연(궁합) 게이지 「인연 폭발」</b> — 궁합 쌍 같은 턴 공격 +12, 궁합 스킬 사용 +20, 궁합 쌍 피격 +6, 일반 파티 +6. 100% 도달 시 합체 필살기 「인연 폭발」(궁합 쌍 280% + 전용 연출, 궁합 쌍이 없으면 일반 180%). <b>인연 포인트</b>는 궁합 쌍 동반 승리 +10, 중복 동료 +50으로 쌓이며 0/50/150/300/500에서 레벨 업 (SD 속마음 대사 · 컷신 · 코스튬 색상 · 스탯 보너스).</p>' +
     '<p><b>⑧ 천부인 거울 유물 & 실패 보정</b> — 8칸 × 칸당 파편 5개 = 40파편. 보스 클리어 확정 1개 · 엘리트 35% · 천마탑 5층 +2. 칸마다 공격+3% → 체력+3% → 인연 게이지+20% → 공격+6% → 치명+5% → 체력+6% → 필살기 피해+10% → 8칸 최종 합공. 같은 스테이지 <b>3패 시</b> 다음 도전은 거울 파편 확정 + 적 체력 -5% 완화 선택지가 표시됩니다.</p>' +
@@ -881,6 +913,7 @@ function openSheet(title, html, opts) {
 }
 function openCenter(title, bodyHTML) { openSheet(title, bodyHTML, { center: true }); }
 function closeModal() {
+  const ts = $('#title-screen'); if (ts) ts.classList.remove('nick-open');
   if (UI.yt && UI.yt.timer) { clearInterval(UI.yt.timer); UI.yt.timer = null; }
   UI.yt = null;
   const mr = $('#modal-root');
@@ -940,7 +973,7 @@ function openYouTubeModal(opts) {
     renderYtSelect();
     return;
   }
-  if (opts.mode === 'revive' || opts.mode === 'offline2x' || opts.mode === 'enhance') {
+  if (opts.mode === 'revive' || opts.mode === 'offline2x' || opts.mode === 'enhance' || opts.mode === 'breakboost') {
     UI.yt = { mode: opts.mode, onDone: opts.onDone || null, shortId: null, timer: null, remain: 0, done: false };
     renderYtSelect();
     return;
@@ -955,6 +988,7 @@ function ytTitle() {
   if (mode === 'revive') return '📺 유튜브 15초 보고 부활 이어하기';
   if (mode === 'offline2x') return '📺 유튜브 15초 보고 2배 수령';
   if (mode === 'enhance') return '📺 유튜브 15초 보고 강화 확률 +' + ENHANCE_BOOST_PCT + '% 받기';
+  if (mode === 'breakboost') return '📺 유튜브 15초 보고 돌파단 드롭 확률 +' + BREAK_BOOST_PCT + '% 부스트';
   return '📺 유튜브 쇼츠 15초 보고 천부옥 받기';
 }
 function renderYtSelect() {
@@ -963,6 +997,7 @@ function renderYtSelect() {
   if (yt.mode === 'coins') sub = '우리 채널 최신 쇼츠를 15초 시청하면 천부옥 +' + YT_REWARD + '! 하루 5개까지 (오늘 ' + SHORTS.filter(s => !watched.includes(s.id)).length + '개 남음)';
   else if (yt.mode === 'revive') sub = '쇼츠를 15초 시청하면 파티 전원이 <b>체력 50%</b>로 부활해 전투를 이어갑니다! (오늘 ' + (2 - (state.daily.revives || 0)) + '/2회 남음)';
   else if (yt.mode === 'enhance') sub = '쇼츠를 15초 시청하면 다음 장비·무공 강화 1회에 <b>성공 확률 +' + ENHANCE_BOOST_PCT + '% (최대 100%)</b> 부스트가 적용됩니다!';
+  else if (yt.mode === 'breakboost') sub = '쇼츠를 15초 시청하면 <b>이번 출격 1판</b>의 돌파단(승급환) 드롭 확률이 <b>+' + BREAK_BOOST_PCT + '%p</b> 상승합니다! (선택형 · 누르지 않아도 기본 확률로 출격 가능)';
   else sub = '쇼츠를 15초 시청하면 오프라인 수련 보상을 <b>2배</b>로 받습니다!';
   let body = '<div class="yt-wrap"><p style="font-size:11px;color:#dbe5ef;line-height:1.45;margin:0 0 4px">' + sub + '</p><div class="yt-list">';
   SHORTS.forEach(s => {
@@ -1034,13 +1069,186 @@ function completeYtWatch() {
   } else if (yt.mode === 'enhance') {
     AudioSys.sfx('levelup');
     const cb = yt.onDone; closeModal(); if (cb) cb();
+  } else if (yt.mode === 'breakboost') {
+    AudioSys.sfx('levelup');
+    const cb = yt.onDone; closeModal(); if (cb) cb();
   }
+}
+
+
+/* =====================================================================
+   v3: 온보딩(무림 호명·주인공 선택) · 사운드 4모드 메뉴 · GM 패널 · 승급 시네마틱
+   ===================================================================== */
+function openNickModal() {
+  UI.nickHero = (state && state.protagonist === 'sister') ? 'sister' : 'brother';
+  const body = '<div class="nick-modal"><div class="nm-kicker">⚔ K-신화 판타지극 : 천부인 RPG</div>' +
+    '<h3 class="nm-title">무림 호명(닉네임) 생성</h3>' +
+    '<p class="nm-sub">강호에 오를 이름을 정해 주세요. 랭킹과 비무대회(pvp_deck_v1)에 그대로 사용되며, 로그인 없이 이 기기에 자동 저장됩니다.</p>' +
+    '<div class="nm-input-row"><input id="nick-input" type="text" maxlength="12" placeholder="예: 만배반환 대협" autocomplete="off" spellcheck="false" enterkeyhint="done"><button class="btn btn-xs" data-act="nick-suggest">🎲 추천</button></div>' +
+    '<div class="nm-err" id="nick-err"></div>' +
+    '<div class="nm-label">주인공 선택 <small>(선택한 주인공은 파티 1번에 고정!)</small></div>' +
+    '<div class="nm-heroes">' +
+      '<button class="nm-hero' + (UI.nickHero === 'brother' ? ' on' : '') + '" data-act="nick-hero" data-hero="brother" id="nh-brother"><img src="assets/img/char_eulsol.webp" alt=""><b>👨 오빠 주인공</b><small>을솔 · 천부인 각성자<br>여동생 단비가 2번 파트너로 출전</small></button>' +
+      '<button class="nm-hero' + (UI.nickHero === 'sister' ? ' on' : '') + '" data-act="nick-hero" data-hero="sister" id="nh-sister"><img src="assets/img/char_danbi.webp" alt=""><b>👩 여동생 주인공</b><small>단비 · 예언의 계승자<br>오빠 을솔이 2번 파트너로 출전</small></button>' +
+    '</div>' +
+    '<button class="btn btn-gold btn-lg nm-go" data-act="nick-confirm">⚔ 이 호명으로 모험 시작!</button>' +
+    '<div class="nm-master"><input id="master-code-input" type="text" placeholder="👑 운영자 마스터 코드 (선택)" autocomplete="off" spellcheck="false"><button class="btn btn-xs" data-act="master-login">인증</button></div>' +
+    '</div>';
+  const ts = $('#title-screen'); if (ts) ts.classList.add('nick-open');
+  openSheet('무림 호명 생성', body, { center: true });
+  setTimeout(() => { const i = $('#nick-input'); if (i) { i.value = (state && state.nickname) || suggestNickname(); i.focus(); i.select(); } }, 80);
+}
+function openSoundMenu() {
+  const existing = $('#sound-menu');
+  if (existing) { existing.remove(); return; }
+  const cur = soundModeId();
+  const menu = document.createElement('div'); menu.id = 'sound-menu'; menu.className = 'sound-menu';
+  menu.innerHTML = '<div class="sm-title">🔊 소리 설정 <button class="sm-x" data-act="sound-menu">✕</button></div>' +
+    SOUND_MODES.map(m => '<button class="sm-opt' + (cur === m.id ? ' on' : '') + '" data-act="sound-mode" data-mode="' + m.id + '"><span>' + m.icon + '</span><b>' + m.label + '</b>' + (cur === m.id ? '<i>✓</i>' : '') + '</button>').join('') +
+    '<div class="vol-row"><span>🎚 BGM</span><input id="bgm-vol-top" type="range" min="0" max="0.6" step="0.02" value="' + (state.settings.bgmVol != null ? state.settings.bgmVol : 0.26) + '"><b id="bgm-vol-top-val">' + Math.round((state.settings.bgmVol != null ? state.settings.bgmVol : 0.26) * 100) + '%</b></div>';
+  $('#frame').appendChild(menu);
+  AudioSys.unlock(); AudioSys.sfx('click');
+  const sl = $('#bgm-vol-top'); if (sl) sl.addEventListener('input', (e) => { state.settings.bgmVol = Number(e.target.value); AudioSys.syncVolume(); const v = $('#bgm-vol-top-val'); if (v) v.textContent = Math.round(state.settings.bgmVol * 100) + '%'; });
+  if (sl) sl.addEventListener('change', () => saveState());
+}
+function closeSoundMenu() { const m = $('#sound-menu'); if (m) m.remove(); }
+function openGmPanel() {
+  if (!state.master) { toast('👑 운영자 마스터만 사용할 수 있습니다.', 'red'); return; }
+  const body = '<div class="gm-panel"><div class="gm-head">' + MASTER_TITLE + ' · GM 패널</div>' +
+    '<p class="daily-note">테스트·검수용 지급 기능입니다. 변경 사항은 즉시 localStorage에 저장됩니다.</p>' +
+    '<div class="gm-grid">' +
+      '<button class="btn btn-gold" data-act="gm-give" data-kind="coins" data-n="10000">🪙 천부옥 +10,000</button>' +
+      '<button class="btn btn-gold" data-act="gm-give" data-kind="gold" data-n="100000">💰 골드 +100,000</button>' +
+      '<button class="btn btn-gold" data-act="gm-give" data-kind="stones" data-n="100">💎 강화석 +100</button>' +
+      '<button class="btn btn-gold" data-act="gm-give" data-kind="pills" data-n="1">💠 돌파단 6종 각 +1</button>' +
+      '<button class="btn btn-teal" data-act="gm-unlock-all">🗺 32스테이지 전체 해금</button>' +
+      '<button class="btn btn-purple" data-act="gm-give" data-kind="boost" data-n="1">⚡ 파티 Lv.40 · 경지 6 · ★5</button>' +
+    '</div>' +
+    '<div class="sd-limit" style="margin-top:8px">현재: 천부옥 ' + fmt(state.coins) + ' · 골드 ' + fmt(state.gold) + ' · 강화석 ' + fmt(state.stones) + ' · 돌파단 ' + PILLS.map(p => (state.items[p.id] || 0)).join('/') + '</div>' +
+    '<button class="cmd-back" data-act="modal-close">닫기</button></div>';
+  openSheet('🛠 ' + MASTER_TITLE + ' GM 패널', body, { center: true });
+}
+function rgbaHex(h, a) { h = String(h || '#ffd76b').replace('#', ''); if (h.length === 3) h = h.replace(/./g, c => c + c); const n = parseInt(h, 16); return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; }
+function closePromotion() { const root = $('#promo-root'); if (!root) return; root.classList.add('hidden'); root.innerHTML = ''; root.onclick = null; if (UI.promoRaf) cancelAnimationFrame(UI.promoRaf); }
+/* 승급/진화 전용 시네마틱 연출 (어두운 배경 + 캐릭터 단독 + 빛의 마법진/오라 폭발 + 스탯 상승) */
+function showPromotionCinematic(info) {
+  const root = $('#promo-root'); if (!root) return;
+  const isBeast = info.type === 'beast';
+  const fromTxt = isBeast ? info.fromName : (info.fromName + ' ' + info.fromHan);
+  const toTxt = isBeast ? info.toName : (info.toName + ' ' + info.toHan);
+  let statsHTML = '';
+  if (isBeast) {
+    statsHTML = '<div class="promo-stat"><small>파티 버프</small><b>' + esc(info.beforeTxt) + ' ➜ ' + esc(info.afterTxt) + '</b></div>' +
+      (info.powerAfter !== info.powerBefore ? '<div class="promo-stat"><small>파티 전투력</small><b>' + fmt(info.powerBefore) + ' ➜ ' + fmt(info.powerAfter) + ' <span class="up">+' + fmt(info.powerAfter - info.powerBefore) + '</span></b></div>' : '');
+  } else {
+    const b = info.before.stats, a = info.after.stats;
+    const row = (label, x, y) => '<div class="promo-stat"><small>' + label + '</small><b>' + fmt(x) + ' ➜ ' + fmt(y) + ' <span class="up">+' + fmt(y - x) + '</span></b></div>';
+    statsHTML = row('생명력', b.hp, a.hp) + row('공격', b.atk, a.atk) + row('방어', b.def, a.def) + row('전투력', info.before.power, info.after.power) +
+      '<div class="promo-stat"><small>경지 보너스</small><b>' + esc(info.toBonus) + ' · 능력치 ×' + info.mult + ' · 자유 스탯 +' + info.points + 'P</b></div>';
+  }
+  root.innerHTML = '<canvas class="promo-fx"></canvas><div class="promo-inner">' +
+    '<div class="promo-kicker">' + (isBeast ? '🐉 신수 진화 각성' : '⚔ 무공 경지 승급') + '</div>' +
+    '<div class="promo-art ' + (isBeast ? 'beast' : 'char') + '" style="--pc:' + esc(info.color || '#ffd76b') + '"><div class="promo-ring"></div><img src="' + esc(info.img) + '" alt=""></div>' +
+    '<div class="promo-name">' + esc(info.name) + '</div>' +
+    '<div class="promo-awaken"><span class="pa-from">' + esc(fromTxt) + '</span><span class="pa-arrow">➜</span><span class="pa-to">' + esc(toTxt) + ' 각성!</span></div>' +
+    (info.toDesc ? '<div class="promo-desc">' + esc(info.toDesc) + '</div>' : '') +
+    '<div class="promo-stats">' + statsHTML + '</div>' +
+    '<div class="promo-close">화면을 터치하면 닫힙니다</div>' +
+    '</div>';
+  root.classList.remove('hidden');
+  try { AudioSys.sfx('promote'); } catch (e) { }
+  const cv = root.querySelector('.promo-fx'); const ctx = cv.getContext('2d');
+  const W = root.clientWidth || 390, H = root.clientHeight || 800; const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr);
+  const col = info.color || '#ffd76b';
+  const parts = []; for (let i = 0; i < 90; i++) { const a = Math.random() * 6.283, v = 40 + Math.random() * 260; parts.push({ a, v, r: 1 + Math.random() * 2.6, d: Math.random() * 0.35, c: Math.random() < .45 ? '#ffffff' : col }); }
+  const t0 = performance.now();
+  const loop = (now) => {
+    if (root.classList.contains('hidden')) return;
+    const t = (now - t0) / 1000; ctx.clearRect(0, 0, W, H);
+    const cx = W * 0.5, cy = H * 0.36;
+    for (let k = 0; k < 3; k++) {
+      const rr = 60 + k * 36 + Math.sin(t * 2 + k) * 5; ctx.save(); ctx.translate(cx, cy); ctx.rotate(t * (k % 2 ? -0.5 : 0.7) + k); ctx.scale(1, 0.42);
+      ctx.strokeStyle = rgbaHex(col, 0.55 - k * 0.1); ctx.lineWidth = 3; ctx.shadowColor = col; ctx.shadowBlur = 18;
+      ctx.beginPath(); ctx.arc(0, 0, rr, 0, 6.283); ctx.stroke();
+      ctx.setLineDash([8, 10]); ctx.beginPath(); ctx.arc(0, 0, rr * 0.82, 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
+      ctx.restore();
+    }
+    ctx.save(); ctx.translate(cx, cy); ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 12; i++) { ctx.rotate(Math.PI / 6); ctx.fillStyle = rgbaHex(col, 0.06 + 0.04 * Math.sin(t * 3 + i)); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(14, -H); ctx.lineTo(-14, -H); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    parts.forEach(p => { const tt = Math.max(0, t - p.d); const x = cx + Math.cos(p.a) * p.v * tt, y = cy + Math.sin(p.a) * p.v * tt * 0.8 - 40 * tt; ctx.fillStyle = rgbaHex(p.c, Math.max(0, 0.8 - tt * 0.6)); ctx.beginPath(); ctx.arc(x, y, p.r, 0, 6.283); ctx.fill(); });
+    ctx.restore();
+    UI.promoRaf = requestAnimationFrame(loop);
+  };
+  UI.promoRaf = requestAnimationFrame(loop);
+  root.onclick = () => closePromotion();
 }
 
 /* =====================================================================
    액션 핸들러
    ===================================================================== */
 const ACTIONS = {
+  /* ---- v3: 온보딩 · 사운드 · GM · 승급 · 돌파단 부스트 · 스토리 · 연속진행 ---- */
+  'nick-hero': (el) => { UI.nickHero = el.dataset.hero === 'sister' ? 'sister' : 'brother'; $$('.nm-hero').forEach(b => b.classList.toggle('on', b.dataset.hero === UI.nickHero)); AudioSys.sfx('click'); },
+  'nick-suggest': () => { const i = $('#nick-input'); if (i) { i.value = suggestNickname(); i.focus(); } },
+  'nick-confirm': () => {
+    const inp = $('#nick-input'); const v = (inp ? inp.value : '').trim().slice(0, NICK_MAX);
+    const err = $('#nick-err');
+    if (!state.master) { const vr = validateNickname(v); if (!vr.ok) { if (err) err.textContent = vr.msg; toast(vr.msg, 'red'); AudioSys.sfx('error'); return; } }
+    state.nickname = v || RANK_DEFAULT_NAME; state.rankName = state.nickname; state.userId = state.userId || makeUserId();
+    state.protagonist = UI.nickHero === 'sister' ? 'sister' : 'brother';
+    enforceProtagonist(state);
+    state.settings.autoNext = state.settings.autoNext || false;
+    saveNow(); closeModal();
+    enterGame(true);
+    toast('⚔ 무림 호명 「' + state.nickname + '」 — ' + (state.protagonist === 'sister' ? '👩 여동생 단비' : '👨 오빠 을솔') + ' 주인공으로 모험 시작! (자동 저장)', 'gold');
+  },
+  'master-login': async () => {
+    const inp = $('#master-code-input'); const code = inp ? inp.value : '';
+    const r = await unlockMaster(code);
+    toast(r.msg, r.ok ? 'gold' : 'red');
+    if (!r.ok) return;
+    AudioSys.sfx('promote');
+    if (UI.modal && $('#nick-input')) {
+      const ni = $('#nick-input'); if (ni) ni.value = MASTER_TITLE;
+      const err = $('#nick-err'); if (err) err.textContent = '👑 운영자 마스터 인증 완료 — 아래 [모험 시작]을 누르면 GM 패널이 활성화됩니다.';
+    } else {
+      renderTopbar(); openGmPanel();
+    }
+  },
+  'gm-open': () => openGmPanel(),
+  'gm-give': (el) => {
+    if (!state.master) return;
+    const k = el.dataset.kind, n = parseInt(el.dataset.n, 10) || 1;
+    if (k === 'coins') state.coins += n; else if (k === 'gold') state.gold += n; else if (k === 'stones') state.stones += n;
+    else if (k === 'pills') PILLS.forEach(p => { state.items[p.id] = (state.items[p.id] || 0) + n; });
+    else if (k === 'boost') Object.keys(state.roster).forEach(c => { const R = state.roster[c]; R.lv = 40; R.realm = 6; R.star = 5; });
+    saveState(); AudioSys.sfx('coin');
+    toast('🛠 GM 지급 완료: ' + k + ' +' + n, 'gold'); renderTopbar();
+    if (UI.tab === 'shop' && UI.shopSub === 'settings') render(); openGmPanel();
+  },
+  'gm-unlock-all': () => {
+    if (!state.master) return;
+    STAGES.forEach(s => { state.stages[s.id] = { cleared: true, stars: 3, clears: Math.max(1, ((state.stages[s.id] || {}).clears) || 1) }; });
+    saveState(); AudioSys.sfx('levelup'); toast('🗺 32스테이지 전체 해금 완료!', 'gold'); render(); openGmPanel();
+  },
+  'sound-menu': () => openSoundMenu(),
+  'sound-mode': (el) => { applySoundMode(el.dataset.mode); toast('🔊 사운드 — ' + soundModeInfo().label, 'gold'); closeSoundMenu(); const m = $('#sound-menu'); if (m) m.remove(); },
+  'break-boost-yt': (el) => {
+    if (state.breakBoost) return;
+    const id = el.dataset.id;
+    openYouTubeModal({ mode: 'breakboost', onDone: () => { state.breakBoost = 1; saveState(); toast('📺 돌파단(승급환) 드롭 확률 +' + BREAK_BOOST_PCT + '%p 부스트 적용! 이번 출격 1판에 적용됩니다.', 'gold'); if (id && STAGE_MAP[id]) openStageDetail(id); } });
+  },
+  'story-next': () => { if (typeof storyNext === 'function') storyNext(); },
+  'story-skip': () => { if (typeof storySkip === 'function') storySkip(); },
+  'b-autonext': () => {
+    state.settings.autoNext = !state.settings.autoNext; AudioSys.sfx('click'); saveState();
+    toast(state.settings.autoNext ? '🔁 자동 다음 스테이지 ON — 클리어 후 3초 카운트다운 뒤 다음 스테이지로 자동 출격! (패배·보스 일일 한도 소진·새 챕터 진입 시 정지)' : '🔁 자동 다음 스테이지 OFF', 'gold');
+    if (typeof B !== 'undefined' && B) { const host = document.querySelector('#battle-root .b-result-host'); if (host) host.dataset.key = ''; renderBattle(); }
+  },
+  'promo-close': () => closePromotion(),
   /* ---- 모달/탭 공통 ---- */
   'modal-close': () => closeModal(),
   'goto-tab': (el) => { closeModal(); switchTab(el.dataset.tab); },
@@ -1104,6 +1312,7 @@ const ACTIONS = {
   'slot-open': (el) => openSlotPicker(parseInt(el.dataset.idx, 10)),
   'pick-char': (el) => {
     const cid = el.dataset.cid; const idx = parseInt(el.dataset.idx, 10);
+    if (idx === 0 || cid === mainProtagonist()) { toast('👑 선택한 메인 주인공은 파티에서 고정입니다. 나머지 4자리만 교체할 수 있어요.', 'red'); return; }
     const pIdx = state.party.indexOf(cid);
     if (pIdx >= 0) {
       if (pIdx === idx) { /* no-op */ }
@@ -1114,6 +1323,7 @@ const ACTIONS = {
       else state.party.push(cid);
     }
     if (state.party.length > 5) state.party.length = 5;
+    enforceProtagonist(state);
     AudioSys.sfx('click'); saveState(); closeModal(); render();
   },
   'char-open': (el) => { const cid = el.dataset.cid; if (state.roster[cid]) openCharDetail(cid); },
@@ -1203,8 +1413,9 @@ const ACTIONS = {
   },
   'rank-name-save': () => {
     const inp = $('#rank-name-input'); const v = (inp ? inp.value : '').trim().slice(0, 12);
-    if (!v) { toast('닉네임을 입력해 주세요.', 'red'); return; }
-    state.rankName = v; saveState(); closeModal(); AudioSys.sfx('open');
+    if (!state.master) { const vr = validateNickname(v); if (!vr.ok) { toast(vr.msg, 'red'); return; } }
+    else if (!v) { toast('닉네임을 입력해 주세요.', 'red'); return; }
+    state.rankName = v; state.nickname = v; saveState(); closeModal(); AudioSys.sfx('open');
     toast('🏆 랭킹 닉네임이 「' + v + '」 (으)로 변경되었습니다!', 'gold');
     render();
   },
@@ -1463,6 +1674,7 @@ function init() {
     const el = e.target.closest('[data-act]');
     if (el) {
       const act = el.dataset.act;
+      if (act !== 'sound-mode' && act !== 'sound-menu' && act !== 'btn-sound') closeSoundMenu();
       if (ACTIONS[act]) {
         if (el.disabled) return;
         try { ACTIONS[act](el, e); } catch (err) { console.error('[action ' + act + ']', err); toast('처리 중 오류가 발생했습니다.', 'red'); }
@@ -1475,20 +1687,26 @@ function init() {
     if (nb) { AudioSys.unlock(); AudioSys.sfx('click'); UI.tab = nb.dataset.tab; if (UI.tab === 'stage') UI.stageSub = 'stage'; render(); $('#view').scrollTop = 0; return; }
     if (e.target.closest('#questbar')) { AudioSys.unlock(); AudioSys.sfx('click'); navigateQuest(); return; }
     if (e.target.closest('#cur-coin-btn')) { openYouTubeModal({ mode: 'coins' }); return; }
-    if (e.target.closest('#btn-bgm')) { state.settings.bgm = !state.settings.bgm; if (state.settings.bgm) AudioSys.resumeCurrent(); else AudioSys.stopAll(); saveState(); renderTopbar(); const s = $('#shop-sub'); if (UI.tab === 'shop' && UI.shopSub === 'settings') render(); return; }
-    if (e.target.closest('#btn-sfx')) { state.settings.sfx = !state.settings.sfx; if (state.settings.sfx) { AudioSys.unlock(); AudioSys.sfx('click'); } saveState(); renderTopbar(); if (UI.tab === 'shop' && UI.shopSub === 'settings') render(); return; }
-    if (e.target.closest('#btn-title-new')) { state = defaultState(); saveNow(); enterGame(true); return; }
-    if (e.target.closest('#btn-title-continue')) { state = loadState() || defaultState(); enterGame(false); return; }
+    if (e.target.closest('#btn-sound')) { openSoundMenu(); return; }
+    closeSoundMenu();
+    if (e.target.closest('#btn-title-new')) { state = defaultState(); UI.nickHero = state.protagonist; AudioSys.unlock(); openNickModal(); return; }
+    if (e.target.closest('#btn-title-continue')) { state = loadState() || defaultState(); if (!state.nickname) { state.nickname = RANK_DEFAULT_NAME; } if (!state.rankName || state.rankName === RANK_DEFAULT_NAME) state.rankName = state.nickname; if (!state.userId) state.userId = makeUserId(); saveNow(); enterGame(false); return; }
     if (e.target.closest('#btn-title-reset')) {
       const body = '<div style="text-align:center;padding:6px 0 8px"><p style="font-size:12.5px;color:#ffd4d8;line-height:1.5;margin:0 0 10px">기존 저장 데이터를 지우고 새로 시작할까요?</p><button class="btn btn-red btn-lg" data-act="title-reset-yes">새로 시작</button><button class="btn btn-ghost btn-lg" style="margin-top:6px" data-act="modal-close">취소</button></div>';
       openCenter('⚠ 새 게임 시작', body);
       return;
     }
-    if (e.target.closest('[data-act="title-reset-yes"]')) { closeModal(); try { localStorage.removeItem(SAVE_KEY); } catch (err) { } state = defaultState(); saveNow(); enterGame(true); return; }
+    if (e.target.closest('[data-act="title-reset-yes"]')) { closeModal(); try { localStorage.removeItem(SAVE_KEY); } catch (err) { } state = defaultState(); UI.nickHero = state.protagonist; openNickModal(); return; }
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target && e.target.id === 'coupon-input') { e.preventDefault(); ACTIONS['coupon-apply'](); }
     if (e.key === 'Enter' && e.target && e.target.id === 'rank-name-input') { e.preventDefault(); ACTIONS['rank-name-save'](); }
+    if (e.key === 'Enter' && e.target && e.target.id === 'nick-input') { e.preventDefault(); ACTIONS['nick-confirm'](); }
+    if (e.key === 'Enter' && e.target && e.target.id === 'master-code-input') { e.preventDefault(); ACTIONS['master-login'](); }
+    if (e.key === 'Enter' && e.target && e.target.id === 'coupon-input') { e.preventDefault(); ACTIONS['coupon-apply'](); }
+  });
+  document.addEventListener('input', (e) => {
+    if (e.target && e.target.id === 'bgm-vol') { state.settings.bgmVol = Number(e.target.value); AudioSys.syncVolume(); const v = $('#bgm-vol-val'); if (v) v.textContent = Math.round(state.settings.bgmVol * 100) + '%'; saveState(); }
   });
   // 첫 터치 시 오디오 잠금 해제
   const unlock = () => { AudioSys.unlock(); if (state && state.settings.bgm) AudioSys.play('main'); };
@@ -1497,7 +1715,7 @@ function init() {
 
   // 마지막 활동 시각 기록 / 저장
   const markActive = () => { if (state) { state.lastActiveAt = Date.now(); } };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { markActive(); saveNow(); } else if (state) { resetDailyIfNeeded(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { markActive(); saveNow(); } else if (state) { resetDailyIfNeeded(); saveNow(); } });
   window.addEventListener('pagehide', () => { if (state) { markActive(); saveNow(); } });
   window.addEventListener('beforeunload', () => { if (state) { markActive(); saveNow(); } });
   setInterval(() => { if (state && !document.hidden) { state.lastActiveAt = Date.now(); saveState(); } }, 30000);
